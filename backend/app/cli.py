@@ -60,3 +60,6 @@ def reset() -> None:
         raise typer.Exit(1)
     typer.echo("Store cleared.")
 
+
+if __name__ == "__main__":
+    app()

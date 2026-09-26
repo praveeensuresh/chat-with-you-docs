@@ -52,7 +52,7 @@ def _mock_model_returning(vectors: list[list[float]]) -> MagicMock:
 def test_e5_embedder_applies_passage_prefix_to_single_text():
     model = _mock_model_returning([[0.1] * VECTOR_SIZE])
     with patch("app.pipeline.adapters.SentenceTransformer", return_value=model):
-        embedder = E5Embedder()
+        embedder = E5Embedder("test-model")
         embedder.embed_passages(["hello world"])
     model.encode.assert_called_once_with(
         ["passage: hello world"], normalize_embeddings=True
@@ -62,7 +62,7 @@ def test_e5_embedder_applies_passage_prefix_to_single_text():
 def test_e5_embedder_applies_passage_prefix_to_multiple_texts():
     model = _mock_model_returning([[0.1] * VECTOR_SIZE, [0.2] * VECTOR_SIZE])
     with patch("app.pipeline.adapters.SentenceTransformer", return_value=model):
-        embedder = E5Embedder()
+        embedder = E5Embedder("test-model")
         embedder.embed_passages(["first", "second"])
     model.encode.assert_called_once_with(
         ["passage: first", "passage: second"], normalize_embeddings=True
@@ -73,7 +73,7 @@ def test_e5_embedder_applies_query_prefix():
     model = MagicMock()
     model.encode.return_value = np.array([0.1] * VECTOR_SIZE)
     with patch("app.pipeline.adapters.SentenceTransformer", return_value=model):
-        embedder = E5Embedder()
+        embedder = E5Embedder("test-model")
         embedder.embed_query("what is this?")
     model.encode.assert_called_once_with(
         "query: what is this?", normalize_embeddings=True
@@ -83,7 +83,7 @@ def test_e5_embedder_applies_query_prefix():
 def test_e5_embedder_returns_768_floats_per_passage():
     model = _mock_model_returning([[0.5] * VECTOR_SIZE])
     with patch("app.pipeline.adapters.SentenceTransformer", return_value=model):
-        embedder = E5Embedder()
+        embedder = E5Embedder("test-model")
         result = embedder.embed_passages(["some text"])
     assert len(result) == 1
     assert len(result[0]) == VECTOR_SIZE
@@ -95,7 +95,7 @@ def test_e5_embedder_returns_one_vector_per_passage_for_multiple_texts():
         [[0.1] * VECTOR_SIZE, [0.2] * VECTOR_SIZE, [0.3] * VECTOR_SIZE]
     )
     with patch("app.pipeline.adapters.SentenceTransformer", return_value=model):
-        embedder = E5Embedder()
+        embedder = E5Embedder("test-model")
         result = embedder.embed_passages(["a", "b", "c"])
     assert len(result) == 3
 
@@ -104,10 +104,26 @@ def test_e5_embedder_returns_768_floats_for_query():
     model = MagicMock()
     model.encode.return_value = np.array([0.5] * VECTOR_SIZE)
     with patch("app.pipeline.adapters.SentenceTransformer", return_value=model):
-        embedder = E5Embedder()
+        embedder = E5Embedder("test-model")
         result = embedder.embed_query("a question")
     assert len(result) == VECTOR_SIZE
     assert all(isinstance(v, float) for v in result)
+
+
+def test_e5_embedder_loads_the_model_it_is_given_only_when_it_embeds():
+    with patch("app.pipeline.adapters.SentenceTransformer") as loader:
+        embedder = E5Embedder("intfloat/e5-base")
+        assert loader.call_count == 0
+        embedder.embed_query("a question")
+    loader.assert_called_once_with("intfloat/e5-base")
+
+
+def test_e5_embedder_loads_the_model_once_across_calls():
+    with patch("app.pipeline.adapters.SentenceTransformer") as loader:
+        embedder = E5Embedder("intfloat/e5-base")
+        embedder.embed_query("first")
+        embedder.embed_passages(["second"])
+    assert loader.call_count == 1
 
 
 # --- QdrantStore ---

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from functools import cached_property
+
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
     Distance,
@@ -19,8 +21,12 @@ _QUERY_PREFIX = "query: "
 
 
 class E5Embedder:
-    def __init__(self, model_name: str = "intfloat/e5-base") -> None:
-        self._model = SentenceTransformer(model_name)
+    def __init__(self, model_name: str) -> None:
+        self._model_name = model_name
+
+    @cached_property
+    def _model(self) -> SentenceTransformer:
+        return SentenceTransformer(self._model_name)
 
     def embed_passages(self, texts: list[str]) -> list[list[float]]:
         prefixed = [_PASSAGE_PREFIX + text for text in texts]
