@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import subprocess
+import sys
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from typer.testing import CliRunner
@@ -172,3 +175,20 @@ def test_cli_reset_infrastructure_error_exits_nonzero():
     with patch("app.cli._make_store", return_value=broken_store):
         result = runner.invoke(app, ["reset"])
     assert result.exit_code != 0
+
+
+# --- module entry point ---
+
+
+def test_running_the_module_lists_the_commands():
+    result = subprocess.run(
+        [sys.executable, "-m", "app.cli", "--help"],
+        cwd=Path(__file__).resolve().parent.parent,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0
+    assert "ingest" in result.stdout
+    assert "search" in result.stdout
+    assert "reset" in result.stdout
