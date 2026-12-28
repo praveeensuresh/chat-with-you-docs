@@ -2,6 +2,7 @@
 
 **Date**: 2026-09-27
 **Status**: accepted
+**Amended**: 2026-12-28 — default `answer_model` changed from `claude-sonnet-5` to `claude-sonnet-5-5`, the newest Sonnet model ID. The decision is unchanged.
 **Deciders**: Praveen, AI assistant
 
 ## Context
@@ -26,7 +27,7 @@ counts. The real adapter calls Claude; the fake returns scripted replies and rec
 prompt it was given.
 
 - **One model for both calls**, set once in configuration as `answer_model`, default
-  `claude-sonnet-5`.
+  `claude-sonnet-5-5`.
 - **Failures raise.** No retries, no catching. The command-line loop prints the error and
   stays open.
 - **An `answer_max_tokens` ceiling** on the answer call, and the token counts from each reply ride
