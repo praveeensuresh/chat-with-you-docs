@@ -57,6 +57,12 @@ goes from the browser through `POST /answers` and `answer` to Claude and Qdrant 
 - [ ] Tests call each module only at its agreed test point.
 - [ ] Old code is deleted: the three factory definitions in the command line module; the starter page content and the starter images in `public/` that only it uses.
 
+## Safety Floor
+
+Command: `cd backend && uv run pytest -q`
+
+Result (2026-12-29, before any change): 85 passed in 20.41s.
+
 ## Blocked by
 
 - None — can start immediately.
