@@ -155,6 +155,8 @@ that tuning a rule changes one file.
   in the turn: the rewrite call when it runs, and the answer call when it runs.
 - **Zero Hits with history.** The rewrite still runs, because the search needs the Rewritten
   question. Only the answer call is skipped. The rewrite's tokens are still counted.
+- **Question for the answer call.** When history exists, the answer call gets the Rewritten
+  question, not the raw follow-up. The Chunks were found for the Rewritten question.
 - **The ceiling** `answer_max_tokens` applies to every call through the Claude adapter. The
   rewrite reply is short, so it never reaches it.
 - **Grounding rule placement.** The grounding rule and marker instructions go in the system
@@ -235,8 +237,9 @@ directly, never through a LangChain model wrapper (ADR-0011).
    - `LLMReply` — `text: str`, `input_tokens: int`, `output_tokens: int`.
    - Errors: `LLMError` on any failure (auth, network, rate limit, bad model ID). No retries.
    - Order: none. `ClaudeLLM` is built once with `api_key`, `model` and `max_tokens`.
-   - `FakeLLM(replies: list[str])` exposes the recorded prompts as `calls`. It raises when
-     its script runs out, so a test that triggers an extra call fails loudly.
+   - `FakeLLM(replies: list[str | Exception])` exposes the recorded prompts as `calls`. It
+     raises a scripted exception in place of a reply. It raises when its script runs out, so
+     a test that triggers an extra call fails loudly.
 4. **Test point.** `FakeLLM` is exercised through `answer`. `ClaudeLLM` is tested at its own
    interface with the Anthropic client patched, as the existing adapter tests patch the
    Qdrant client.
@@ -269,9 +272,11 @@ directly, never through a LangChain model wrapper (ADR-0011).
 2. **What it hides.** Building the real embedder, store and `ClaudeLLM` from settings; the
    API-key check; holding the Turns; formatting Citations and token counts; keeping the
    loop alive after an error.
-3. **Interface.** `chat [--top-k N]` (default 5). Reads lines from standard input. Exits
-   with code 0 on `exit` or end of input, and with code 1 when `anthropic_api_key` is empty.
-   Errors during a turn go to standard error and the loop continues.
+3. **Interface.** `chat [--top-k N]` (default 5). Reads lines from standard input and skips
+   empty lines. Exits with code 0 on `exit` or end of input, and with code 1 when
+   `anthropic_api_key` is empty. Exits with code 1 when an adapter cannot be built at
+   startup, with the error on standard error. Errors during a turn go to standard error and
+   the loop continues.
 4. **Test point.** The Typer app through `CliRunner`, with the factory functions patched to
    return fakes — the same test point the existing CLI tests use.
 5. **Deletion test.** Delete `chat` and a person has no way to reach `answer` until the web
