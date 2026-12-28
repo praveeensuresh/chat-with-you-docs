@@ -7,6 +7,7 @@ from app.pipeline.adapters import ClaudeLLM, E5Embedder, QdrantStore
 from app.pipeline.answer import Turn
 from app.pipeline.answer import answer as _answer
 from app.pipeline.ingest import ingest as _ingest
+from app.pipeline.search import DEFAULT_TOP_K
 from app.pipeline.search import search as _search
 
 app = typer.Typer()
@@ -51,7 +52,7 @@ def ingest(pdf: str = typer.Argument(..., help="Path to the PDF file to ingest")
 @app.command()
 def search(
     question: str = typer.Argument(..., help="Question to search for"),
-    top_k: int = typer.Option(5, "--top-k", help="Maximum number of results to return"),
+    top_k: int = typer.Option(DEFAULT_TOP_K, "--top-k", help="Maximum number of results to return"),
 ) -> None:
     try:
         hits = _search(question, _make_embedder(), _make_store(), top_k=top_k)
@@ -77,7 +78,7 @@ def reset() -> None:
 
 @app.command()
 def chat(
-    top_k: int = typer.Option(5, "--top-k", help="Maximum number of Chunks to send"),
+    top_k: int = typer.Option(DEFAULT_TOP_K, "--top-k", help="Maximum number of Chunks to send"),
 ) -> None:
     if not settings.anthropic_api_key:
         typer.echo("ANTHROPIC_API_KEY is not set.", err=True)

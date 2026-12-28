@@ -7,7 +7,7 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from app.pipeline.seams import LLM, Embedder, Hit, VectorStore
-from app.pipeline.search import search
+from app.pipeline.search import DEFAULT_TOP_K, search
 
 _SYSTEM_PROMPT = (
     "You answer questions using only the numbered Chunks the user gives you. "
@@ -154,7 +154,7 @@ def answer(
     embedder: Embedder,
     store: VectorStore,
     llm: LLM,
-    top_k: int = 5,
+    top_k: int = DEFAULT_TOP_K,
 ) -> Answer:
     state = _answer_graph.invoke(
         {
