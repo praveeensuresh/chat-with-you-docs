@@ -57,6 +57,10 @@ failure never looks like a refusal (ADR-0008, ADR-0011).
 - [ ] Tests call each module only at its agreed test point.
 - [ ] Old code is deleted: none named by the spec.
 
+## Safety Floor
+
+- `cd backend && uv run pytest -q` before the change: 90 passed, 1 warning.
+
 ## Blocked by
 
 - #20 — Ticket 2: Follow-up questions and a new Conversation in the browser.

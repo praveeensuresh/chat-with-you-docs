@@ -63,5 +63,9 @@ class LLMError(Exception):
     pass
 
 
+class StoreError(Exception):
+    pass
+
+
 class LLM(Protocol):
     def complete(self, system: str, prompt: str) -> LLMReply: ...
