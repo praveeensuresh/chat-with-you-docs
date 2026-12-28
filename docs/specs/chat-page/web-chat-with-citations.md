@@ -202,6 +202,10 @@ Both run locally. Browser upload and the live deploy are later phases.
 
 1. **Current tests.** `backend/tests/test_cli.py` patches the three factories in the command line module for every command. These tests must pass unchanged after the move.
 2. **Old code to delete.** The three factory definitions in the command line module. They move to the shared wiring module; the command line keeps only the imports.
+3. **Second design.** Shared: yes — the factories have 2 callers (`cli.py`, `main.py`). Outside system: no. Design It Twice:
+   - **Chosen: a shared `app.wiring` module.** One home for adapter building, so a wiring change is one edit (story 49).
+   - **Rejected: the route imports the command line's private factories.** It couples the HTTP layer to the command line.
+   - **Rejected: `main.py` keeps its own copy.** Adapter building would have two homes that can drift apart.
 
 ### Command line — `cli` (inside change)
 

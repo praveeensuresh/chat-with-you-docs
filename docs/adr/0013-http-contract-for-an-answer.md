@@ -129,7 +129,9 @@ handlers run inside the CORS layer, so their replies carry CORS headers too.
 
 ### Negative
 - The route holds a small title map and handlers for validation, `404` and `405`.
-- A broad `except` in the route needs a ruff `BLE001` exception for `app/main.py`.
+- Two files need a ruff `BLE001` exception for a broad `except`. `app/main.py` turns any
+  unknown failure into a `500` problem. `app/pipeline/adapters.py` turns every Qdrant client
+  failure into a `StoreError`, because the client raises many unrelated exception classes.
 
 ### Risks
 - A reviewer may reject the `502` reading. Mitigation: the `500` fallback is one line.

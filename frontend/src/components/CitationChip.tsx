@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type PointerEvent } from "react";
 import type { Citation } from "@/lib/askForAnswer";
 
 const EDGE = 16;
@@ -15,6 +15,7 @@ export function CitationChip({ number, citation }: { number: number; citation: C
   const wrapper = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const popover = useRef<HTMLSpanElement>(null);
+  const refocusing = useRef(false);
   const id = useId();
 
   useLayoutEffect(() => {
@@ -32,8 +33,20 @@ export function CitationChip({ number, citation }: { number: number; citation: C
     function closeOutside(event: globalThis.PointerEvent) {
       if (!wrapper.current?.contains(event.target as Node)) setOpen(false);
     }
+    function closeOnEscape(event: globalThis.KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      if (wrapper.current?.contains(document.activeElement) && document.activeElement !== button.current) {
+        refocusing.current = true;
+        button.current?.focus();
+      }
+    }
     document.addEventListener("pointerdown", closeOutside);
-    return () => document.removeEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
   }, [open]);
 
   function onPointer(event: PointerEvent, next: boolean) {
@@ -44,11 +57,9 @@ export function CitationChip({ number, citation }: { number: number; citation: C
     if (!wrapper.current?.contains(event.relatedTarget as Node)) setOpen(false);
   }
 
-  function onKeyDown(event: KeyboardEvent) {
-    if (event.key !== "Escape" || !open) return;
-    event.stopPropagation();
-    setOpen(false);
-    button.current?.focus();
+  function onFocus() {
+    if (!refocusing.current) setOpen(true);
+    refocusing.current = false;
   }
 
   function onClick() {
@@ -63,18 +74,17 @@ export function CitationChip({ number, citation }: { number: number; citation: C
       onPointerEnter={(event) => onPointer(event, true)}
       onPointerLeave={(event) => onPointer(event, false)}
       onBlur={onBlur}
-      onKeyDown={onKeyDown}
     >
       <button
         ref={button}
         type="button"
         aria-label={`Citation ${number}`}
         aria-expanded={open}
-        aria-controls={id}
-        onFocus={() => setOpen(true)}
+        aria-controls={open ? id : undefined}
+        onFocus={onFocus}
         onPointerDown={() => (openAtPress.current = open)}
         onClick={onClick}
-        className="cursor-pointer [border-radius:var(--cut)_0] bg-accent-wash px-1.5 font-outlier text-[0.8125rem] leading-[1.5] font-medium text-accent outline-1 outline-transparent transition-[outline-color] duration-[120ms] ease-[cubic-bezier(0.25,1,0.5,1)] hover:outline-grounded-edge aria-expanded:outline-grounded-edge focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="cursor-pointer [border-radius:var(--cut)_0] bg-accent-wash px-1.5 font-outlier text-[0.8125rem] leading-[1.5] text-accent outline-1 outline-transparent hover:outline-grounded-edge aria-expanded:outline-grounded-edge focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         [{number}]
       </button>
@@ -96,6 +106,7 @@ export function CitationChip({ number, citation }: { number: number; citation: C
             </span>
             <span
               tabIndex={0}
+              role="region"
               aria-label={`Text from ${citation.document_name}, page ${citation.page}`}
               className="block max-h-60 overflow-y-auto [border-radius:var(--cut)_0] bg-accent-wash px-4 py-3 text-[0.9375rem] leading-[1.6] whitespace-pre-wrap text-ink"
             >

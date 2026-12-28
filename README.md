@@ -209,7 +209,7 @@ Gradient descent is an optimization algorithm that minimizes a loss function [1]
 Tokens: 1830 in, 64 out
 ```
 
-- Each `[n]` in the text points to the numbered source line under it.
+- Each `[n]` in the text points to the numbered Citation line under it. The line names the Document, the page and the Chunk text.
 - `Tokens` shows what this question cost in Claude input and output tokens.
 - When your Documents do not hold the answer, it prints `I could not find the answer in your Documents.`
 - When Claude fails, it prints the error and the prompt stays open.

@@ -7,7 +7,7 @@ import { askForAnswer, type Answer, type Problem } from "@/lib/askForAnswer";
 type Item = { question: string; answer?: Answer; problem?: Problem };
 
 const KEY_CLASS =
-  "min-h-11 shrink-0 rounded-input border border-rule-2 bg-key-face px-4 font-display text-[0.9375rem] font-medium text-ink shadow-key transition-transform duration-[120ms] ease-[cubic-bezier(0.25,1,0.5,1)] hover:-translate-y-px active:translate-y-[3px] active:shadow-key-press disabled:translate-y-0 disabled:cursor-not-allowed disabled:bg-paper-3 disabled:text-muted disabled:shadow-none";
+  "min-h-12 shrink-0 rounded-input border border-rule-2 bg-key-face px-6 font-display text-[0.9375rem] font-medium text-ink shadow-key transition-transform duration-[120ms] ease-[cubic-bezier(0.25,1,0.5,1)] hover:-translate-y-px active:translate-y-[3px] active:shadow-key-press disabled:translate-y-0 disabled:cursor-not-allowed disabled:bg-paper-3 disabled:text-muted disabled:shadow-none";
 
 export default function Home() {
   const [items, setItems] = useState<Item[]>([]);
