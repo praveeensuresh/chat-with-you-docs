@@ -55,9 +55,10 @@ the turn used. Follows ADR-0005, ADR-0007, ADR-0009 and ADR-0011.
 - [x] `chat` prints the text, numbered Citations trimmed to about 200 characters, and the
       token counts; exits 1 with a message when the API key is empty; exits 0 on `exit`
       and on end of input.
-- [ ] One manual run against a real Document and the real Claude proves `claude-sonnet-5-5`
+- [x] One manual run against a real Document and the real Claude proves `claude-sonnet-5-5`
       is accepted by the installed `anthropic` client. Record the result in the PR.
-      pending: needs a real API key, user runs it.
+      passed 2026-12-29: a 2-page test PDF, grounded answer with `[1]` Citation, follow-up
+      rewrite, refusal for a missing fact; largest reply 123 of 1024 output tokens, none cut off.
 - [x] Tests call each module only at its agreed test point; no test calls graph nodes.
 - [x] Old code is deleted: none named by the spec.
 

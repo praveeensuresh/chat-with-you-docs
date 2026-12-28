@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import readline
+
 import typer
 
 from app.config import settings
