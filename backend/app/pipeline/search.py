@@ -2,12 +2,14 @@ from __future__ import annotations
 
 from app.pipeline.seams import Embedder, Hit, VectorStore
 
+DEFAULT_TOP_K = 5
+
 
 def search(
     question: str,
     embedder: Embedder,
     store: VectorStore,
-    top_k: int = 5,
+    top_k: int = DEFAULT_TOP_K,
 ) -> list[Hit]:
     query_vector = embedder.embed_query(question)
     results = store.search(query_vector, top_k)

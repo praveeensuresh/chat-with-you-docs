@@ -50,3 +50,18 @@ class VectorStore(Protocol):
     def search(self, query_vector: list[float], top_k: int) -> list[SearchResult]: ...
 
     def clear(self) -> None: ...
+
+
+@dataclass
+class LLMReply:
+    text: str
+    input_tokens: int
+    output_tokens: int
+
+
+class LLMError(Exception):
+    pass
+
+
+class LLM(Protocol):
+    def complete(self, system: str, prompt: str) -> LLMReply: ...

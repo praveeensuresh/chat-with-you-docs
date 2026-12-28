@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import math
 
-from app.pipeline.seams import VECTOR_SIZE, Chunk, SearchResult
+from app.pipeline.seams import VECTOR_SIZE, Chunk, LLMReply, SearchResult
 
 
 def _deterministic_vector(text: str) -> list[float]:
@@ -79,3 +79,18 @@ class FakeVectorStore:
     def clear(self) -> None:
         self.calls.append(("clear",))
         self.points = {}
+
+
+class FakeLLM:
+    def __init__(self, replies: list[str | Exception]) -> None:
+        self._replies = list(replies)
+        self.calls: list[tuple[str, str]] = []
+
+    def complete(self, system: str, prompt: str) -> LLMReply:
+        self.calls.append((system, prompt))
+        if not self._replies:
+            raise AssertionError("FakeLLM has no scripted reply left")
+        reply = self._replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return LLMReply(text=reply, input_tokens=10, output_tokens=5)

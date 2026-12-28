@@ -7,6 +7,8 @@ class Settings(BaseSettings):
     )
 
     anthropic_api_key: str = ""
+    answer_model: str = "claude-sonnet-5-5"
+    answer_max_tokens: int = 1024
 
     qdrant_url: str = "http://localhost:6333"
     qdrant_api_key: str = ""

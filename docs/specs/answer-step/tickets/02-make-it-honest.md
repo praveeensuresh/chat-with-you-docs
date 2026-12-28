@@ -31,16 +31,21 @@ ADR-0009 and ADR-0011.
 
 ## Acceptance criteria
 
-- [ ] Refusal marker → `found` false, empty Citations, friendly text with no marker in it.
-- [ ] Zero Hits and no history → `found` false, and `FakeLLM.calls` is empty.
-- [ ] An invalid marker is dropped from Citations and text.
-- [ ] A repeated marker gives one Citation.
-- [ ] No markers → `found` true, empty Citations, text unchanged.
-- [ ] `LLMError` raised by the fake propagates out of `answer`.
-- [ ] `ClaudeLLM` raises `LLMError` for an Anthropic exception, chained to the original.
-- [ ] `chat` prints the error to standard error and reads the next line.
-- [ ] Tests call each module only at its agreed test point; no test calls graph nodes.
-- [ ] Old code is deleted: none named by the spec.
+- [x] Refusal marker → `found` false, empty Citations, friendly text with no marker in it.
+- [x] Zero Hits and no history → `found` false, and `FakeLLM.calls` is empty.
+- [x] An invalid marker is dropped from Citations and text.
+- [x] A repeated marker gives one Citation.
+- [x] No markers → `found` true, empty Citations, text unchanged.
+- [x] `LLMError` raised by the fake propagates out of `answer`.
+- [x] `ClaudeLLM` raises `LLMError` for an Anthropic exception, chained to the original.
+- [x] `chat` prints the error to standard error and reads the next line.
+- [x] Tests call each module only at its agreed test point; no test calls graph nodes.
+- [x] Old code is deleted: none named by the spec.
+
+## Safety floor
+
+- Before changes: `cd backend && uv run pytest -q` → 67 passed.
+- After changes: `cd backend && uv run pytest -q` → 75 passed; `uv run ruff check .` clean.
 
 ## Blocked by
 
