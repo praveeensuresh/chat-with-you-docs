@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from functools import cached_property
 
-from anthropic import Anthropic
+from anthropic import Anthropic, AnthropicError
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
     Distance,
@@ -15,7 +15,14 @@ from qdrant_client.models import (
 )
 from sentence_transformers import SentenceTransformer
 
-from app.pipeline.seams import VECTOR_SIZE, Chunk, ChunkPayload, LLMReply, SearchResult
+from app.pipeline.seams import (
+    VECTOR_SIZE,
+    Chunk,
+    ChunkPayload,
+    LLMError,
+    LLMReply,
+    SearchResult,
+)
 
 _PASSAGE_PREFIX = "passage: "
 _QUERY_PREFIX = "query: "
@@ -121,12 +128,15 @@ class ClaudeLLM:
         self._max_tokens = max_tokens
 
     def complete(self, system: str, prompt: str) -> LLMReply:
-        response = self._client.messages.create(
-            model=self._model,
-            max_tokens=self._max_tokens,
-            system=system,
-            messages=[{"role": "user", "content": prompt}],
-        )
+        try:
+            response = self._client.messages.create(
+                model=self._model,
+                max_tokens=self._max_tokens,
+                system=system,
+                messages=[{"role": "user", "content": prompt}],
+            )
+        except AnthropicError as exc:
+            raise LLMError(str(exc)) from exc
         return LLMReply(
             text="".join(block.text for block in response.content if block.type == "text"),
             input_tokens=response.usage.input_tokens,

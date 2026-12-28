@@ -82,7 +82,7 @@ class FakeVectorStore:
 
 
 class FakeLLM:
-    def __init__(self, replies: list[str]) -> None:
+    def __init__(self, replies: list[str | Exception]) -> None:
         self._replies = list(replies)
         self.calls: list[tuple[str, str]] = []
 
@@ -90,4 +90,7 @@ class FakeLLM:
         self.calls.append((system, prompt))
         if not self._replies:
             raise AssertionError("FakeLLM has no scripted reply left")
-        return LLMReply(text=self._replies.pop(0), input_tokens=10, output_tokens=5)
+        reply = self._replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return LLMReply(text=reply, input_tokens=10, output_tokens=5)

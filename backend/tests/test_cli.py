@@ -9,7 +9,7 @@ from typer.testing import CliRunner
 
 from app.cli import app
 from app.pipeline.fakes import FakeEmbedder, FakeLLM, FakeVectorStore
-from app.pipeline.seams import Chunk, ChunkPayload
+from app.pipeline.seams import Chunk, ChunkPayload, LLMError
 
 runner = CliRunner()
 
@@ -259,3 +259,13 @@ def test_running_the_module_lists_the_commands():
     assert "search" in result.stdout
     assert "reset" in result.stdout
     assert "chat" in result.stdout
+
+
+def test_cli_chat_prints_a_turn_error_to_stderr_and_reads_the_next_line():
+    store = _make_seeded_store("Paris is the capital of France.", "geo.pdf", 1)
+    llm = FakeLLM([LLMError("rate limited"), "second answer"])
+    result = _chat(store, llm, "one\ntwo\n")
+    assert result.exit_code == 0
+    assert "rate limited" in result.stderr
+    assert "second answer" in result.stdout
+    assert len(llm.calls) == 2

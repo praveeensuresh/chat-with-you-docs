@@ -95,7 +95,11 @@ def chat(
             break
         if not question:
             continue
-        result = _answer(question, [], embedder, store, llm, top_k=top_k)
+        try:
+            result = _answer(question, [], embedder, store, llm, top_k=top_k)
+        except Exception as exc:
+            typer.echo(str(exc), err=True)
+            continue
         typer.echo(result.text)
         for number, hit in enumerate(result.citations, start=1):
             typer.echo(f"[{number}] {hit.document_name}, page {hit.page}: {_trim(hit.text)}")

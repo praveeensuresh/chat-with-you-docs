@@ -15,7 +15,9 @@ _SYSTEM_PROMPT = (
     "Use one number per bracket. "
     "If the Chunks do not contain the answer, reply with NOT_IN_DOCUMENTS and nothing else."
 )
-_MARKER = re.compile(r"\[(\d+)\]")
+_MARKER = re.compile(r"(\s*)\[(\d+)\]")
+_REFUSAL_MARKER = "NOT_IN_DOCUMENTS"
+_REFUSAL_TEXT = "I could not find the answer in your Documents."
 
 
 @dataclass
@@ -61,11 +63,11 @@ def _cite(text: str, hits: list[Hit]) -> tuple[str, list[Hit]]:
     positions: dict[int, int] = {}
 
     def renumber(match: re.Match[str]) -> str:
-        number = int(match.group(1))
+        number = int(match.group(2))
         if not 1 <= number <= len(hits):
-            return match.group(0)
+            return ""
         positions.setdefault(number, len(positions) + 1)
-        return f"[{positions[number]}]"
+        return f"{match.group(1)}[{positions[number]}]"
 
     renumbered = _MARKER.sub(renumber, text)
     return renumbered, [hits[number - 1] for number in positions]
@@ -74,24 +76,39 @@ def _cite(text: str, hits: list[Hit]) -> tuple[str, list[Hit]]:
 def _generate(state: _State) -> _State:
     hits = state["hits"]
     reply = state["llm"].complete(_SYSTEM_PROMPT, _build_prompt(state["question"], hits))
-    text, citations = _cite(reply.text, hits)
+    found = _REFUSAL_MARKER not in reply.text
+    text, citations = _cite(reply.text, hits) if found else (_REFUSAL_TEXT, [])
     return {
         "result": Answer(
             text=text,
             citations=citations,
-            found=True,
+            found=found,
             input_tokens=reply.input_tokens,
             output_tokens=reply.output_tokens,
         )
     }
 
 
+def _refuse(state: _State) -> _State:
+    return {
+        "result": Answer(
+            text=_REFUSAL_TEXT, citations=[], found=False, input_tokens=0, output_tokens=0
+        )
+    }
+
+
+def _route_after_retrieve(state: _State) -> str:
+    return "generate" if state["hits"] else "refuse"
+
+
 _graph = StateGraph(_State)
 _graph.add_node("retrieve", _retrieve)
 _graph.add_node("generate", _generate)
+_graph.add_node("refuse", _refuse)
 _graph.add_edge(START, "retrieve")
-_graph.add_edge("retrieve", "generate")
+_graph.add_conditional_edges("retrieve", _route_after_retrieve, ["generate", "refuse"])
 _graph.add_edge("generate", END)
+_graph.add_edge("refuse", END)
 _answer_graph = _graph.compile()
 
 

@@ -3,12 +3,15 @@ from __future__ import annotations
 import uuid
 from unittest.mock import MagicMock, patch
 
+import httpx
 import numpy as np
+import pytest
+from anthropic import APIConnectionError
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams
 
 from app.pipeline.adapters import ClaudeLLM, E5Embedder, QdrantStore
-from app.pipeline.seams import VECTOR_SIZE, Chunk, ChunkPayload
+from app.pipeline.seams import VECTOR_SIZE, Chunk, ChunkPayload, LLMError
 
 _ID_NS = uuid.UUID("c2b7f1a0-5d9e-4b8c-a3f6-1e2d3c4b5a67")
 
@@ -278,3 +281,14 @@ def test_claude_llm_reads_text_blocks_and_both_token_counts():
     assert reply.text == "Paris [1]."
     assert reply.input_tokens == 120
     assert reply.output_tokens == 34
+
+
+def test_claude_llm_turns_an_anthropic_error_into_llm_error_chained_to_it():
+    original = APIConnectionError(request=httpx.Request("POST", "https://api.anthropic.com"))
+    client = MagicMock()
+    client.messages.create.side_effect = original
+    with patch("app.pipeline.adapters.Anthropic", return_value=client):
+        llm = ClaudeLLM(api_key="k", model="m", max_tokens=10)
+        with pytest.raises(LLMError) as raised:
+            llm.complete("s", "p")
+    assert raised.value.__cause__ is original

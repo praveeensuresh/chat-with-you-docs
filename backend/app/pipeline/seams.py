@@ -59,5 +59,9 @@ class LLMReply:
     output_tokens: int
 
 
+class LLMError(Exception):
+    pass
+
+
 class LLM(Protocol):
     def complete(self, system: str, prompt: str) -> LLMReply: ...

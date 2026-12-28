@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import pytest
+
 from app.pipeline.answer import answer
 from app.pipeline.fakes import FakeEmbedder, FakeLLM, FakeVectorStore
-from app.pipeline.seams import Chunk, ChunkPayload
+from app.pipeline.seams import Chunk, ChunkPayload, LLMError
 
 
 def _seeded_store(*chunks: tuple[str, str, int]) -> FakeVectorStore:
@@ -99,3 +101,49 @@ def test_answer_carries_token_counts_from_the_reply():
     store = _seeded_store(("Paris is the capital of France.", "geo.pdf", 3))
     result = answer("q", [], FakeEmbedder(), store, FakeLLM(["Paris [1]."]))
     assert (result.input_tokens, result.output_tokens) == (10, 5)
+
+
+def test_answer_turns_a_refusal_into_not_found_with_friendly_text():
+    store = _seeded_store(("Paris is the capital of France.", "geo.pdf", 3))
+    result = answer("q", [], FakeEmbedder(), store, FakeLLM(["NOT_IN_DOCUMENTS"]))
+    assert result.found is False
+    assert result.citations == []
+    assert result.text == "I could not find the answer in your Documents."
+
+
+def test_answer_with_zero_hits_and_no_history_refuses_without_calling_the_llm():
+    llm = FakeLLM([])
+    result = answer("q", [], FakeEmbedder(), FakeVectorStore(), llm)
+    assert result.found is False
+    assert result.citations == []
+    assert result.text == "I could not find the answer in your Documents."
+    assert (result.input_tokens, result.output_tokens) == (0, 0)
+    assert llm.calls == []
+
+
+def test_answer_drops_a_marker_for_a_chunk_never_sent():
+    store = _seeded_store(("Paris is the capital of France.", "geo.pdf", 3))
+    result = answer("q", [], FakeEmbedder(), store, FakeLLM(["Paris [1]. Mars [7]."]))
+    assert result.text == "Paris [1]. Mars."
+    assert [hit.text for hit in result.citations] == ["Paris is the capital of France."]
+
+
+def test_answer_gives_one_citation_for_a_repeated_marker():
+    store = _seeded_store(("Paris is the capital of France.", "geo.pdf", 3))
+    result = answer("q", [], FakeEmbedder(), store, FakeLLM(["Paris [1]. Capital [1]."]))
+    assert result.text == "Paris [1]. Capital [1]."
+    assert [hit.text for hit in result.citations] == ["Paris is the capital of France."]
+
+
+def test_answer_without_markers_is_found_with_no_citations():
+    store = _seeded_store(("Paris is the capital of France.", "geo.pdf", 3))
+    result = answer("q", [], FakeEmbedder(), store, FakeLLM(["Paris is in France."]))
+    assert result.found is True
+    assert result.citations == []
+    assert result.text == "Paris is in France."
+
+
+def test_answer_lets_llm_error_propagate():
+    store = _seeded_store(("Paris is the capital of France.", "geo.pdf", 3))
+    with pytest.raises(LLMError, match="rate limited"):
+        answer("q", [], FakeEmbedder(), store, FakeLLM([LLMError("rate limited")]))
