@@ -23,17 +23,28 @@
         "label": "Asking a question",
         "focus": [
           "question",
+          "rewritten",
           "query_vector",
           "qdrant",
-          "ranked",
-          "terminal"
+          "ranked"
         ],
-        "note": "Bottom row: a question becomes numbers, and the closest stored pieces come back."
+        "note": "A question, rewritten if earlier Turns exist, becomes numbers. Qdrant returns the top 5 Hits."
+      },
+      {
+        "id": "answering",
+        "label": "Getting an Answer",
+        "focus": [
+          "ranked",
+          "claude",
+          "terminal",
+          "rewritten"
+        ],
+        "note": "Claude answers from the numbered Hits only. The Answer is printed and kept as a Turn."
       }
     ],
     "viewBox": [
       1068,
-      560
+      610
     ]
   },
   "stages": [
@@ -41,7 +52,7 @@
       "label": "1. Input"
     },
     {
-      "label": "2. Cut up"
+      "label": "2. Cut up or rewrite"
     },
     {
       "label": "3. Turn into numbers"
@@ -50,7 +61,7 @@
       "label": "4. Store or find"
     },
     {
-      "label": "5. Output"
+      "label": "5. Answer"
     }
   ],
   "nodes": [
@@ -122,9 +133,19 @@
       "id": "question",
       "type": "external",
       "label": "Your question",
-      "sublabel": "typed in the terminal",
+      "sublabel": "read by the chat command",
       "stage": 0,
       "row": 2,
+      "width": 150,
+      "height": 64
+    },
+    {
+      "id": "rewritten",
+      "type": "backend",
+      "label": "Rewritten question",
+      "sublabel": "Claude, last 6 Turns",
+      "stage": 1,
+      "row": 3,
       "width": 150,
       "height": 64
     },
@@ -142,9 +163,21 @@
     {
       "id": "ranked",
       "type": "backend",
-      "label": "Top matches",
-      "sublabel": "sorted, best score first",
+      "label": "Hits",
+      "sublabel": "top 5, best score first",
       "stage": 3,
+      "row": 2,
+      "width": 150,
+      "height": 64
+    },
+    {
+      "id": "claude",
+      "type": "external",
+      "label": "Claude",
+      "sublabel": "claude-sonnet-5-5",
+      "tag": "max 1024 tokens",
+      "brand": "anthropic",
+      "stage": 4,
       "row": 2,
       "width": 150,
       "height": 64
@@ -152,12 +185,13 @@
     {
       "id": "terminal",
       "type": "external",
-      "label": "Printed answer text",
-      "sublabel": "name, page, text",
+      "label": "Answer",
+      "sublabel": "text, Citations, found",
       "stage": 4,
-      "row": 2,
+      "row": 3,
       "width": 150,
-      "height": 64
+      "height": 64,
+      "tag": "plus token counts"
     }
   ],
   "flows": [
@@ -207,7 +241,7 @@
       "id": "f-q-qvec",
       "from": "question",
       "to": "query_vector",
-      "label": "send question text"
+      "label": "no Turns yet"
     },
     {
       "id": "f-qvec-qdrant",
@@ -227,15 +261,53 @@
       ]
     },
     {
-      "id": "f-ranked-term",
+      "id": "f-q-rewrite",
+      "from": "question",
+      "to": "rewritten",
+      "label": "earlier Turns exist"
+    },
+    {
+      "id": "f-rewrite-qvec",
+      "from": "rewritten",
+      "to": "query_vector",
+      "label": "embed rewrite"
+    },
+    {
+      "id": "f-ranked-claude",
       "from": "ranked",
-      "to": "terminal",
-      "label": "show text and page",
+      "to": "claude",
+      "label": "numbered [1]..[n]",
       "variant": "emphasis",
+      "route": "straight",
       "labelAt": [
         853,
-        348
+        342
       ]
+    },
+    {
+      "id": "f-claude-answer",
+      "from": "claude",
+      "to": "terminal",
+      "label": "[n] to Citations",
+      "variant": "emphasis",
+      "labelAt": [
+        960,
+        434
+      ]
+    },
+    {
+      "id": "f-ranked-refuse",
+      "from": "ranked",
+      "to": "terminal",
+      "label": "zero Hits: refuse",
+      "variant": "dashed"
+    },
+    {
+      "id": "f-answer-turn",
+      "from": "terminal",
+      "to": "rewritten",
+      "label": "print, store Turn",
+      "variant": "dashed"
     },
     {
       "id": "f-e5-passage",
@@ -261,16 +333,24 @@
       "dot": "cyan",
       "title": "Same model, two prefixes",
       "items": [
-        "Stored text gets the prefix passage:, a question gets query:.",
-        "Same model both times. Wrong prefix means worse matches."
+        "Stored text gets passage:, a question gets query:.",
+        "One model; a wrong prefix gives worse matches."
       ]
     },
     {
       "dot": "emerald",
       "title": "Chunks and re-storing",
       "items": [
-        "Chunks are 800 characters with 150 of overlap, so a split sentence stays whole.",
-        "delete_by_document runs before saving, so one file is never stored twice."
+        "800-char Chunks with 150 overlap keep sentences whole.",
+        "delete_by_document runs first: no file stored twice."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Grounded answer or refusal",
+      "items": [
+        "Claude cites each fact as [n]; bad markers are dropped.",
+        "NOT_IN_DOCUMENTS or zero Hits: a refusal, found false."
       ]
     }
   ]

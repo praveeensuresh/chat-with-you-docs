@@ -7,7 +7,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/praveeensuresh/chat-with-you-docs",
-      "revision": "e711d5b099af7d046a7479615d9ab2e023c2b404"
+      "revision": "eaa365e51f03a7790f522288ff172e04799fff4a"
     },
     "viewBox": [
       1320,
@@ -23,22 +23,40 @@
           "embedder_seam",
           "store_seam",
           "e5",
+          "qdrant_store",
           "qdrant"
         ],
         "note": "The path a PDF takes from your terminal into the vector database."
       },
       {
-        "id": "ask-a-question",
-        "label": "Ask a question",
+        "id": "find-matching-text",
+        "label": "Find matching text",
         "focus": [
           "cli",
           "search",
           "embedder_seam",
           "store_seam",
           "e5",
+          "qdrant_store",
           "qdrant"
         ],
-        "note": "The path a question takes to find matching pieces of text."
+        "note": "The search command: a question finds the closest pieces of text, with no answer written."
+      },
+      {
+        "id": "ask-a-question",
+        "label": "Ask a question",
+        "focus": [
+          "cli",
+          "answer",
+          "search",
+          "llm_seam",
+          "claude_llm",
+          "anthropic",
+          "store_seam",
+          "qdrant_store",
+          "qdrant"
+        ],
+        "note": "The chat command: rewrite a follow-up, search, then Claude writes a cited answer or refuses."
       },
       {
         "id": "swappable-parts",
@@ -46,13 +64,16 @@
         "focus": [
           "ingest",
           "search",
+          "answer",
           "embedder_seam",
           "store_seam",
+          "llm_seam",
           "e5",
           "qdrant_store",
+          "claude_llm",
           "fakes"
         ],
-        "note": "Both seams accept a real adapter or a fake. The pipeline cannot tell them apart."
+        "note": "All three seams accept a real adapter or a fake. The pipeline cannot tell them apart."
       }
     ]
   },
@@ -62,10 +83,10 @@
       "type": "external",
       "label": "Terminal",
       "sublabel": "Typer CLI",
-      "tag": "ingest / search / reset",
+      "tag": "ingest / search / chat / reset",
       "pos": [
-        60,
-        300
+        30,
+        255
       ],
       "size": [
         160,
@@ -74,7 +95,7 @@
       "sources": [
         {
           "path": "backend/app/cli.py",
-          "line": 26,
+          "line": 13,
           "label": "commands"
         }
       ]
@@ -87,7 +108,7 @@
       "brand": "python",
       "pos": [
         300,
-        180
+        80
       ],
       "size": [
         170,
@@ -105,11 +126,11 @@
       "id": "search",
       "type": "backend",
       "label": "Search",
-      "sublabel": "ask, rank, return",
+      "sublabel": "embed, rank, return",
       "brand": "python",
       "pos": [
         300,
-        420
+        255
       ],
       "size": [
         170,
@@ -118,9 +139,32 @@
       "sources": [
         {
           "path": "backend/app/pipeline/search.py",
-          "line": 6,
+          "line": 8,
           "label": "search()"
         }
+      ]
+    },
+    {
+      "id": "answer",
+      "type": "backend",
+      "label": "Answer",
+      "sublabel": "rewrite, search, generate",
+      "tag": "LangGraph",
+      "brand": "python",
+      "size": [
+        170,
+        80
+      ],
+      "sources": [
+        {
+          "path": "backend/app/pipeline/answer.py",
+          "line": 151,
+          "label": "answer()"
+        }
+      ],
+      "pos": [
+        300,
+        430
       ]
     },
     {
@@ -131,7 +175,7 @@
       "tag": "Protocol",
       "pos": [
         560,
-        180
+        80
       ],
       "size": [
         175,
@@ -140,7 +184,7 @@
       "sources": [
         {
           "path": "backend/app/pipeline/seams.py",
-          "line": 38,
+          "line": 39,
           "label": "Protocol"
         }
       ]
@@ -153,7 +197,7 @@
       "tag": "Protocol",
       "pos": [
         560,
-        420
+        255
       ],
       "size": [
         175,
@@ -162,9 +206,31 @@
       "sources": [
         {
           "path": "backend/app/pipeline/seams.py",
-          "line": 44,
+          "line": 45,
           "label": "Protocol"
         }
+      ]
+    },
+    {
+      "id": "llm_seam",
+      "type": "backend",
+      "label": "LLM",
+      "sublabel": "prompt to reply",
+      "tag": "Protocol",
+      "size": [
+        175,
+        80
+      ],
+      "sources": [
+        {
+          "path": "backend/app/pipeline/seams.py",
+          "line": 66,
+          "label": "Protocol"
+        }
+      ],
+      "pos": [
+        560,
+        430
       ]
     },
     {
@@ -175,7 +241,7 @@
       "brand": "hugging-face",
       "pos": [
         830,
-        180
+        80
       ],
       "size": [
         180,
@@ -184,7 +250,7 @@
       "sources": [
         {
           "path": "backend/app/pipeline/adapters.py",
-          "line": 20,
+          "line": 31,
           "label": "real embedder"
         }
       ]
@@ -196,7 +262,7 @@
       "sublabel": "qdrant-client",
       "pos": [
         830,
-        420
+        255
       ],
       "size": [
         180,
@@ -205,28 +271,51 @@
       "sources": [
         {
           "path": "backend/app/pipeline/adapters.py",
-          "line": 33,
+          "line": 47,
           "label": "real store"
         }
+      ]
+    },
+    {
+      "id": "claude_llm",
+      "type": "backend",
+      "label": "ClaudeLLM",
+      "sublabel": "anthropic SDK",
+      "tag": "claude-sonnet-5-5",
+      "size": [
+        180,
+        80
+      ],
+      "sources": [
+        {
+          "path": "backend/app/pipeline/adapters.py",
+          "line": 124,
+          "label": "real LLM"
+        }
+      ],
+      "pos": [
+        830,
+        430
       ]
     },
     {
       "id": "fakes",
       "type": "backend",
       "label": "Fakes",
-      "sublabel": "used by tests only",
+      "sublabel": "tests only, all 3 seams",
       "pos": [
-        830,
+        560,
         580
       ],
       "size": [
         180,
-        76
+        80
       ],
       "sources": [
         {
           "path": "backend/app/pipeline/fakes.py",
-          "label": "test doubles"
+          "label": "FakeLLM and friends",
+          "line": 84
         }
       ]
     },
@@ -238,11 +327,26 @@
       "tag": "768-d cosine",
       "pos": [
         1100,
-        420
+        255
       ],
       "size": [
         160,
         80
+      ]
+    },
+    {
+      "id": "anthropic",
+      "type": "external",
+      "label": "Claude API",
+      "sublabel": "Anthropic, HTTPS",
+      "brand": "anthropic",
+      "size": [
+        160,
+        80
+      ],
+      "pos": [
+        1100,
+        430
       ]
     },
     {
@@ -253,7 +357,7 @@
       "brand": "fastapi",
       "pos": [
         1100,
-        180
+        80
       ],
       "size": [
         160,
@@ -262,7 +366,7 @@
       "sources": [
         {
           "path": "backend/app/main.py",
-          "line": 19,
+          "line": 16,
           "label": "health route"
         }
       ]
@@ -281,6 +385,14 @@
       "from": "cli",
       "to": "search",
       "label": "question text",
+      "variant": "emphasis",
+      "labelDy": 12
+    },
+    {
+      "id": "cli-answer",
+      "from": "cli",
+      "to": "answer",
+      "label": "question, past Turns",
       "variant": "emphasis"
     },
     {
@@ -294,6 +406,18 @@
       "from": "search",
       "to": "store_seam",
       "label": "query vector"
+    },
+    {
+      "id": "answer-search",
+      "from": "answer",
+      "to": "search",
+      "label": "standalone question"
+    },
+    {
+      "id": "answer-llm",
+      "from": "answer",
+      "to": "llm_seam",
+      "label": "numbered Chunks"
     },
     {
       "id": "embedder-e5",
@@ -310,19 +434,34 @@
       "variant": "dashed"
     },
     {
-      "id": "store-fakes",
-      "from": "store_seam",
+      "id": "llm-claude",
+      "from": "llm_seam",
+      "to": "claude_llm",
+      "label": "real part",
+      "variant": "dashed"
+    },
+    {
+      "id": "llm-fakes",
+      "from": "llm_seam",
       "to": "fakes",
       "label": "test part",
-      "variant": "dashed"
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
     },
     {
       "id": "qdrantstore-qdrant",
       "from": "qdrant_store",
       "to": "qdrant",
-      "label": "save and find vectors",
-      "variant": "emphasis",
-      "labelDy": 64
+      "label": "save and find",
+      "variant": "emphasis"
+    },
+    {
+      "id": "claude-anthropic",
+      "from": "claude_llm",
+      "to": "anthropic",
+      "label": "Messages API",
+      "variant": "emphasis"
     }
   ],
   "cards": [
@@ -332,16 +471,16 @@
       "items": [
         "uv run cli ingest mydoc.pdf",
         "uv run cli search \"my question\"",
-        "uv run cli reset"
+        "uv run cli chat (needs ANTHROPIC_API_KEY)"
       ]
     },
     {
       "dot": "emerald",
-      "title": "Why the two Protocol boxes",
+      "title": "How chat answers",
       "items": [
-        "Embedder and VectorStore are Protocols: method names only, no code inside.",
-        "Both Ingest and Search use both seams.",
-        "Tests hand over fakes.py; the CLI hands over adapters.py. (ADR-0005)"
+        "With history, Claude first rewrites the question using the last 6 Turns.",
+        "Search finds Chunks; Claude cites them as [n] markers.",
+        "No Chunks or NOT_IN_DOCUMENTS gives a refusal, not a guess."
       ]
     },
     {
@@ -349,7 +488,7 @@
       "title": "Not built yet",
       "items": [
         "Frontend is still the Next.js starter; FastAPI answers /health only.",
-        "No Claude call yet: matching text is found, answers are not written."
+        "Chat runs in the terminal only; no HTTP chat route yet."
       ]
     }
   ]
