@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from functools import cached_property
 
+from anthropic import Anthropic
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
     Distance,
@@ -14,7 +15,7 @@ from qdrant_client.models import (
 )
 from sentence_transformers import SentenceTransformer
 
-from app.pipeline.seams import VECTOR_SIZE, Chunk, ChunkPayload, SearchResult
+from app.pipeline.seams import VECTOR_SIZE, Chunk, ChunkPayload, LLMReply, SearchResult
 
 _PASSAGE_PREFIX = "passage: "
 _QUERY_PREFIX = "query: "
@@ -111,3 +112,23 @@ class QdrantStore:
     def clear(self) -> None:
         self._client.delete_collection(self._collection)
         self._ensure_collection()
+
+
+class ClaudeLLM:
+    def __init__(self, api_key: str, model: str, max_tokens: int) -> None:
+        self._client = Anthropic(api_key=api_key)
+        self._model = model
+        self._max_tokens = max_tokens
+
+    def complete(self, system: str, prompt: str) -> LLMReply:
+        response = self._client.messages.create(
+            model=self._model,
+            max_tokens=self._max_tokens,
+            system=system,
+            messages=[{"role": "user", "content": prompt}],
+        )
+        return LLMReply(
+            text="".join(block.text for block in response.content if block.type == "text"),
+            input_tokens=response.usage.input_tokens,
+            output_tokens=response.usage.output_tokens,
+        )

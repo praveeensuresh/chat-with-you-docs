@@ -41,23 +41,25 @@ the turn used. Follows ADR-0005, ADR-0007, ADR-0009 and ADR-0011.
 
 ## Acceptance criteria
 
-- [ ] Safety Floor: the project's test command runs before the change; the ticket records
+- [x] Safety Floor: the project's test command runs before the change; the ticket records
       the command and the result (55 passed at spec time).
-- [ ] Matching Chunks return an Answer whose Citations are only the marked Hits, in order of
+      Run before the change: `cd backend && uv run pytest -q` gave `55 passed in 26.07s`.
+- [x] Matching Chunks return an Answer whose Citations are only the marked Hits, in order of
       first marker, with markers in the text renumbered to match.
-- [ ] The answer prompt contains each numbered Chunk with its Document name and page
+- [x] The answer prompt contains each numbered Chunk with its Document name and page
       (asserted by content, never exact wording).
-- [ ] `top_k` is honoured when passed; default is 5.
-- [ ] Token counts from the reply appear on the Answer.
-- [ ] `ClaudeLLM` sends the configured model, `max_tokens`, system and user prompt, and
+- [x] `top_k` is honoured when passed; default is 5.
+- [x] Token counts from the reply appear on the Answer.
+- [x] `ClaudeLLM` sends the configured model, `max_tokens`, system and user prompt, and
       reads the text and both token counts from the reply.
-- [ ] `chat` prints the text, numbered Citations trimmed to about 200 characters, and the
+- [x] `chat` prints the text, numbered Citations trimmed to about 200 characters, and the
       token counts; exits 1 with a message when the API key is empty; exits 0 on `exit`
       and on end of input.
 - [ ] One manual run against a real Document and the real Claude proves `claude-sonnet-5-5`
       is accepted by the installed `anthropic` client. Record the result in the PR.
-- [ ] Tests call each module only at its agreed test point; no test calls graph nodes.
-- [ ] Old code is deleted: none named by the spec.
+      pending: needs a real API key, user runs it.
+- [x] Tests call each module only at its agreed test point; no test calls graph nodes.
+- [x] Old code is deleted: none named by the spec.
 
 ## Blocked by
 

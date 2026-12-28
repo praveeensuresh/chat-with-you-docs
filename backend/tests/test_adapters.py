@@ -7,7 +7,7 @@ import numpy as np
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams
 
-from app.pipeline.adapters import E5Embedder, QdrantStore
+from app.pipeline.adapters import ClaudeLLM, E5Embedder, QdrantStore
 from app.pipeline.seams import VECTOR_SIZE, Chunk, ChunkPayload
 
 _ID_NS = uuid.UUID("c2b7f1a0-5d9e-4b8c-a3f6-1e2d3c4b5a67")
@@ -234,3 +234,47 @@ def test_qdrant_store_search_returns_results_in_score_descending_order():
     assert len(results) == 2
     assert results[0].score >= results[1].score
     assert results[0].payload.text == "near text"
+
+
+# --- ClaudeLLM ---
+
+
+def _claude_reply(*blocks: tuple[str, str], input_tokens: int, output_tokens: int) -> MagicMock:
+    response = MagicMock()
+    response.content = [MagicMock(type=kind, text=text) for kind, text in blocks]
+    response.usage.input_tokens = input_tokens
+    response.usage.output_tokens = output_tokens
+    return response
+
+
+def test_claude_llm_sends_model_max_tokens_system_and_prompt():
+    client = MagicMock()
+    client.messages.create.return_value = _claude_reply(
+        ("text", "hi"), input_tokens=1, output_tokens=1
+    )
+    with patch("app.pipeline.adapters.Anthropic", return_value=client) as anthropic_class:
+        llm = ClaudeLLM(api_key="secret", model="claude-test", max_tokens=321)
+        llm.complete("system rule", "user question")
+    anthropic_class.assert_called_once_with(api_key="secret")
+    client.messages.create.assert_called_once_with(
+        model="claude-test",
+        max_tokens=321,
+        system="system rule",
+        messages=[{"role": "user", "content": "user question"}],
+    )
+
+
+def test_claude_llm_reads_text_blocks_and_both_token_counts():
+    client = MagicMock()
+    client.messages.create.return_value = _claude_reply(
+        ("thinking", ""),
+        ("text", "Paris "),
+        ("text", "[1]."),
+        input_tokens=120,
+        output_tokens=34,
+    )
+    with patch("app.pipeline.adapters.Anthropic", return_value=client):
+        reply = ClaudeLLM(api_key="k", model="m", max_tokens=10).complete("s", "p")
+    assert reply.text == "Paris [1]."
+    assert reply.input_tokens == 120
+    assert reply.output_tokens == 34

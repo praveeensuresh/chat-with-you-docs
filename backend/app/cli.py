@@ -3,7 +3,8 @@ from __future__ import annotations
 import typer
 
 from app.config import settings
-from app.pipeline.adapters import E5Embedder, QdrantStore
+from app.pipeline.adapters import ClaudeLLM, E5Embedder, QdrantStore
+from app.pipeline.answer import answer as _answer
 from app.pipeline.ingest import ingest as _ingest
 from app.pipeline.search import search as _search
 
@@ -20,6 +21,18 @@ def _make_store() -> QdrantStore:
         api_key=settings.qdrant_api_key,
         collection=settings.qdrant_collection,
     )
+
+
+def _make_llm() -> ClaudeLLM:
+    return ClaudeLLM(
+        api_key=settings.anthropic_api_key,
+        model=settings.answer_model,
+        max_tokens=settings.answer_max_tokens,
+    )
+
+
+def _trim(text: str, limit: int = 200) -> str:
+    return text if len(text) <= limit else text[:limit] + "..."
 
 
 @app.command()
@@ -59,6 +72,34 @@ def reset() -> None:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1)
     typer.echo("Store cleared.")
+
+
+@app.command()
+def chat(
+    top_k: int = typer.Option(5, "--top-k", help="Maximum number of Chunks to send"),
+) -> None:
+    if not settings.anthropic_api_key:
+        typer.echo("ANTHROPIC_API_KEY is not set.", err=True)
+        raise typer.Exit(1)
+    try:
+        embedder, store, llm = _make_embedder(), _make_store(), _make_llm()
+    except Exception as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1)
+    while True:
+        try:
+            question = input("> ").strip()
+        except EOFError:
+            break
+        if question == "exit":
+            break
+        if not question:
+            continue
+        result = _answer(question, [], embedder, store, llm, top_k=top_k)
+        typer.echo(result.text)
+        for number, hit in enumerate(result.citations, start=1):
+            typer.echo(f"[{number}] {hit.document_name}, page {hit.page}: {_trim(hit.text)}")
+        typer.echo(f"Tokens: {result.input_tokens} in, {result.output_tokens} out")
 
 
 if __name__ == "__main__":

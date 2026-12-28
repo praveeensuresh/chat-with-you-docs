@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 from typer.testing import CliRunner
 
 from app.cli import app
-from app.pipeline.fakes import FakeEmbedder, FakeVectorStore
+from app.pipeline.fakes import FakeEmbedder, FakeLLM, FakeVectorStore
 from app.pipeline.seams import Chunk, ChunkPayload
 
 runner = CliRunner()
@@ -177,6 +177,72 @@ def test_cli_reset_infrastructure_error_exits_nonzero():
     assert result.exit_code != 0
 
 
+# --- chat command ---
+
+
+def _chat(store: FakeVectorStore, llm: FakeLLM, stdin: str, args: list[str] | None = None):
+    with (
+        patch("app.cli.settings.anthropic_api_key", "test-key"),
+        patch("app.cli._make_embedder", return_value=FakeEmbedder()),
+        patch("app.cli._make_store", return_value=store),
+        patch("app.cli._make_llm", return_value=llm),
+    ):
+        return runner.invoke(app, ["chat", *(args or [])], input=stdin)
+
+
+def test_cli_chat_prints_answer_citations_and_token_counts():
+    long_text = "Paris is the capital of France. " + "x" * 400
+    store = _make_seeded_store(long_text, "geo.pdf", 7)
+    result = _chat(store, FakeLLM(["Paris is the capital [1]."]), "capital?\nexit\n")
+    assert result.exit_code == 0
+    assert "Paris is the capital [1]." in result.output
+    citation_line = next(line for line in result.output.splitlines() if "geo.pdf" in line)
+    assert "1" in citation_line and "7" in citation_line
+    assert "Paris is the capital of France." in citation_line
+    assert len(citation_line) < 260
+    assert "10" in result.output and "5" in result.output
+
+
+def test_cli_chat_answers_each_line_until_end_of_input():
+    store = _make_seeded_store("Paris is the capital of France.", "geo.pdf", 1)
+    llm = FakeLLM(["first answer", "second answer"])
+    result = _chat(store, llm, "one\n\ntwo\n")
+    assert result.exit_code == 0
+    assert "first answer" in result.output
+    assert "second answer" in result.output
+    assert len(llm.calls) == 2
+
+
+def test_cli_chat_stops_on_exit():
+    store = _make_seeded_store("Paris is the capital of France.", "geo.pdf", 1)
+    llm = FakeLLM(["only answer"])
+    result = _chat(store, llm, "one\nexit\ntwo\n")
+    assert result.exit_code == 0
+    assert len(llm.calls) == 1
+
+
+def test_cli_chat_honors_top_k_flag():
+    store = _make_seeded_store("Paris is the capital of France.", "geo.pdf", 1)
+    result = _chat(store, FakeLLM(["a"]), "q\nexit\n", ["--top-k", "2"])
+    assert result.exit_code == 0
+    assert ("search", 2) in store.calls
+
+
+def test_cli_chat_exits_one_with_message_when_api_key_is_empty():
+    with (
+        patch("app.cli.settings.anthropic_api_key", ""),
+        patch("app.cli._make_embedder") as make_embedder,
+        patch("app.cli._make_store") as make_store,
+        patch("app.cli._make_llm") as make_llm,
+    ):
+        result = runner.invoke(app, ["chat"], input="q\n")
+    assert result.exit_code == 1
+    assert "ANTHROPIC_API_KEY" in result.stderr
+    make_embedder.assert_not_called()
+    make_store.assert_not_called()
+    make_llm.assert_not_called()
+
+
 # --- module entry point ---
 
 
@@ -192,3 +258,4 @@ def test_running_the_module_lists_the_commands():
     assert "ingest" in result.stdout
     assert "search" in result.stdout
     assert "reset" in result.stdout
+    assert "chat" in result.stdout
