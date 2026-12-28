@@ -26,12 +26,23 @@ None. Documentation only.
 
 ## Acceptance criteria
 
-- [ ] A fresh reader can start Qdrant, the backend and the page from the README alone.
-- [ ] Two new ADRs exist, follow `docs/adr/template.md`, and are listed in the ADR index.
-- [ ] Each RFC section cited in the ADR was read from the RFC text.
-- [ ] Diagrams show the web page and `POST /answers`.
-- [ ] Old code is deleted: none named by the spec.
+- [x] A fresh reader can start Qdrant, the backend and the page from the README alone.
+- [x] Two new ADRs exist, follow `docs/adr/template.md`, and are listed in the ADR index.
+- [x] Each RFC section cited in the ADR was read from the RFC text.
+- [x] Diagrams show the web page and `POST /answers`.
+- [x] Old code is deleted: none named by the spec.
 
 ## Blocked by
 
 - #22 — Ticket 4: Citation chips with a proof popover.
+
+## Safety Floor
+
+- Command: `cd /home/praveeensuresh/Projects/cwyd-wt/t23/backend && uv run pytest -q`
+- Result: 107 passed, 1 warning. Recorded on 2026-12-29 before any change.
+
+## Notes
+
+- The README commands were run. `uv run uvicorn app.main:app --reload` started, `/health` returned `200`, and `POST /answers` with no API key returned a `503` problem with CORS headers. `pnpm dev` served the page after one `.next` cache reset.
+- Each RFC quote in ADR-0013 comes from the RFC 9110 and RFC 9457 texts.
+- The diagrams were regenerated with archify. Both pass the showcase validation and the browser visual check.

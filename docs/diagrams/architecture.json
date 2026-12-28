@@ -7,7 +7,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/praveeensuresh/chat-with-you-docs",
-      "revision": "eaa365e51f03a7790f522288ff172e04799fff4a"
+      "revision": "9e1ee65765ee6625a06b0d256c33b7354d5ccfd9"
     },
     "viewBox": [
       1320,
@@ -57,6 +57,23 @@
           "qdrant"
         ],
         "note": "The chat command: rewrite a follow-up, search, then Claude writes a cited answer or refuses."
+      },
+      {
+        "id": "ask-from-the-page",
+        "label": "Ask from the web page",
+        "focus": [
+          "page",
+          "api",
+          "answer",
+          "search",
+          "llm_seam",
+          "claude_llm",
+          "anthropic",
+          "store_seam",
+          "qdrant_store",
+          "qdrant"
+        ],
+        "note": "The chat page sends the question and recent Turns to POST /answers. The route calls the same answer step."
       },
       {
         "id": "swappable-parts",
@@ -350,14 +367,14 @@
       ]
     },
     {
-      "id": "api",
-      "type": "backend",
-      "label": "FastAPI",
-      "sublabel": "only /health today",
-      "brand": "fastapi",
+      "id": "page",
+      "type": "frontend",
+      "label": "Chat page",
+      "sublabel": "Next.js :3000",
+      "tag": "Citation chips",
       "pos": [
-        1100,
-        80
+        30,
+        580
       ],
       "size": [
         160,
@@ -365,9 +382,32 @@
       ],
       "sources": [
         {
+          "path": "frontend/src/app/page.tsx",
+          "line": 12,
+          "label": "Home page"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "FastAPI",
+      "sublabel": "POST /answers",
+      "tag": "problem details",
+      "brand": "fastapi",
+      "pos": [
+        300,
+        580
+      ],
+      "size": [
+        170,
+        80
+      ],
+      "sources": [
+        {
           "path": "backend/app/main.py",
-          "line": 16,
-          "label": "health route"
+          "line": 122,
+          "label": "answers route"
         }
       ]
     }
@@ -462,6 +502,20 @@
       "to": "anthropic",
       "label": "Messages API",
       "variant": "emphasis"
+    },
+    {
+      "id": "page-api",
+      "from": "page",
+      "to": "api",
+      "label": "JSON, CORS",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-answer",
+      "from": "api",
+      "to": "answer",
+      "label": "question, Turns",
+      "variant": "emphasis"
     }
   ],
   "cards": [
@@ -469,14 +523,14 @@
       "dot": "cyan",
       "title": "How to run it",
       "items": [
-        "uv run cli ingest mydoc.pdf",
-        "uv run cli search \"my question\"",
-        "uv run cli chat (needs ANTHROPIC_API_KEY)"
+        "uv run python -m app.cli chat (needs ANTHROPIC_API_KEY)",
+        "uv run uvicorn app.main:app --reload",
+        "pnpm dev, then open localhost:3000"
       ]
     },
     {
       "dot": "emerald",
-      "title": "How chat answers",
+      "title": "How an Answer is made",
       "items": [
         "With history, Claude first rewrites the question using the last 6 Turns.",
         "Search finds Chunks; Claude cites them as [n] markers.",
@@ -485,10 +539,11 @@
     },
     {
       "dot": "amber",
-      "title": "Not built yet",
+      "title": "Two front doors, one answer step",
       "items": [
-        "Frontend is still the Next.js starter; FastAPI answers /health only.",
-        "Chat runs in the terminal only; no HTTP chat route yet."
+        "The terminal and the page both call answer().",
+        "The page keeps the Turns; the server keeps nothing.",
+        "Errors come back as RFC 9457 problem details."
       ]
     }
   ]

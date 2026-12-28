@@ -14,3 +14,5 @@
 | [0010](0010-follow-up-questions-by-rewriting.md) | Follow-up questions by rewriting | accepted | 2026-09-27 |
 | [0011](0011-llm-seam-one-model-loud-failures.md) | An LLM seam with one model and loud failures | accepted | 2026-09-27 |
 | [0012](0012-pnpm-for-the-frontend.md) | pnpm 10 for the frontend, via corepack | accepted | 2026-09-27 |
+| [0013](0013-http-contract-for-an-answer.md) | The HTTP contract for an Answer | accepted | 2026-12-29 |
+| [0014](0014-conversation-lives-in-the-browser.md) | The Conversation lives in the browser | accepted | 2026-12-29 |

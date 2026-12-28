@@ -6,9 +6,9 @@
   "status": "pass",
   "visualReview": "pending",
   "artifact": {
-    "path": "/home/praveeensuresh/Projects/chat-with-you-docs/docs/diagrams/architecture.html",
-    "sha256": "fe7a92a0b96a41f043733e154b257265b1f9e7ec47303c564c8e03bf5dad244b",
-    "bytes": 735820
+    "path": "/home/praveeensuresh/Projects/cwyd-wt/t23/docs/diagrams/architecture.html",
+    "sha256": "cd4c0511a0fc92bce0e06d9d8e78630090d722744ae556e60882ab9d448b6277",
+    "bytes": 739226
   },
   "state": {
     "detail": "read",
