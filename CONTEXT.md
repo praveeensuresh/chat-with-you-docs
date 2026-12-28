@@ -35,6 +35,11 @@ One question and the answer text that followed it. The recent Turns are the
 history that lets a follow-up question be understood on its own.
 _Avoid_: message, exchange
 
+**Conversation**:
+The Turns of one chat, from the first question until the person starts a new
+one. Follow-up questions are understood only inside their own Conversation.
+_Avoid_: session, thread, chat history
+
 **Rewritten question**:
 A follow-up question turned into one that stands on its own, using the recent
 Turns. The search always runs on the Rewritten question, never on the raw
