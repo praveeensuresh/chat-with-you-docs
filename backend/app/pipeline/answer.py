@@ -103,15 +103,18 @@ def _cite(text: str, hits: list[Hit]) -> tuple[str, list[Hit]]:
 def _generate(state: _State) -> _State:
     hits = state["hits"]
     reply = state["llm"].complete(_SYSTEM_PROMPT, _build_prompt(state["question"], hits))
-    found = _REFUSAL_MARKER not in reply.text
-    text, citations = _cite(reply.text, hits) if found else (_REFUSAL_TEXT, [])
+    input_tokens = state["input_tokens"] + reply.input_tokens
+    output_tokens = state["output_tokens"] + reply.output_tokens
+    if _REFUSAL_MARKER in reply.text:
+        return _refuse({"input_tokens": input_tokens, "output_tokens": output_tokens})
+    text, citations = _cite(reply.text, hits)
     return {
         "result": Answer(
             text=text,
             citations=citations,
-            found=found,
-            input_tokens=state["input_tokens"] + reply.input_tokens,
-            output_tokens=state["output_tokens"] + reply.output_tokens,
+            found=True,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
         )
     }
 
