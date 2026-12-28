@@ -104,3 +104,25 @@ def test_answers_reply_carries_cors_header_for_the_page_origin(adapters):
 
     assert reply.status_code == 200
     assert reply.headers["access-control-allow-origin"] == "http://localhost:3000"
+
+
+def test_answers_rewrites_a_follow_up_with_the_turns_in_history(adapters):
+    store = _seeded_store(("Lyon is the third largest city.", "geo.pdf", 4))
+    llm = FakeLLM(["Which city is the third largest?", "Lyon [1]."])
+    adapters(store, llm)
+
+    reply = client.post(
+        "/answers",
+        json={
+            "question": "And the third one?",
+            "history": [
+                {"question": "Name the largest city.", "answer": "Paris [1]."}
+            ],
+        },
+    )
+
+    assert reply.status_code == 200
+    rewrite_prompt = llm.calls[0][1]
+    assert "Name the largest city." in rewrite_prompt
+    assert "Paris [1]." in rewrite_prompt
+    assert "And the third one?" in rewrite_prompt
