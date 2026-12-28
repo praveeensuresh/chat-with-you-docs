@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
-import { askForAnswer, type Answer } from "@/lib/askForAnswer";
+import { askForAnswer, type Answer, type Problem } from "@/lib/askForAnswer";
 
-type Item = { question: string; answer?: Answer };
+type Item = { question: string; answer?: Answer; problem?: Problem };
+
+const KEY_CLASS =
+  "min-h-11 shrink-0 rounded-input border border-rule-2 bg-key-face px-4 font-display text-[0.9375rem] font-medium text-ink shadow-key transition-transform duration-[120ms] ease-[cubic-bezier(0.25,1,0.5,1)] hover:-translate-y-px active:translate-y-[3px] active:shadow-key-press disabled:translate-y-0 disabled:cursor-not-allowed disabled:bg-paper-3 disabled:text-muted disabled:shadow-none";
 
 export default function Home() {
   const [items, setItems] = useState<Item[]>([]);
@@ -14,21 +17,33 @@ export default function Home() {
     window.scrollTo({ top: document.documentElement.scrollHeight });
   }, [items]);
 
-  async function send() {
-    const question = draft.trim();
-    if (!question || pending) return;
-    const turns = items.flatMap((item) =>
+  async function ask(question: string, shown: Item[]) {
+    const turns = shown.flatMap((item) =>
       item.answer ? [{ question: item.question, answer: item.answer.text }] : [],
     );
     setPending(true);
-    setItems((shown) => [...shown, { question }]);
-    try {
-      const result = await askForAnswer(question, turns);
-      setItems((shown) => [...shown.slice(0, -1), { question, answer: result.answer }]);
-      setDraft("");
-    } finally {
-      setPending(false);
-    }
+    setItems([...shown, { question }]);
+    const result = await askForAnswer(question, turns);
+    setItems([
+      ...shown,
+      result.ok ? { question, answer: result.answer } : { question, problem: result.problem },
+    ]);
+    if (result.ok) setDraft((typed) => (typed.trim() === question ? "" : typed));
+    setPending(false);
+  }
+
+  function send() {
+    const question = draft.trim();
+    if (!question || pending) return;
+    ask(question, items);
+  }
+
+  function retry(index: number) {
+    if (pending) return;
+    ask(
+      items[index].question,
+      items.filter((_, other) => other !== index),
+    );
   }
 
   function startOver() {
@@ -60,7 +75,7 @@ export default function Home() {
             type="button"
             onClick={startOver}
             disabled={pending}
-            className="min-h-11 shrink-0 rounded-input border border-rule-2 bg-key-face px-4 font-display text-[0.9375rem] font-medium text-ink shadow-key transition-transform duration-[120ms] ease-[cubic-bezier(0.25,1,0.5,1)] hover:-translate-y-px active:translate-y-[3px] active:shadow-key-press disabled:translate-y-0 disabled:cursor-not-allowed disabled:bg-paper-3 disabled:text-muted disabled:shadow-none"
+            className={KEY_CLASS}
           >
             New conversation
           </button>
@@ -89,7 +104,17 @@ export default function Home() {
                   {item.question}
                 </h2>
                 <div aria-live="polite">
-                  {item.answer ? <AnswerView answer={item.answer} /> : <Thinking />}
+                  {item.answer ? (
+                    <AnswerView answer={item.answer} />
+                  ) : item.problem ? (
+                    <ProblemView
+                      problem={item.problem}
+                      pending={pending}
+                      onRetry={() => retry(index)}
+                    />
+                  ) : (
+                    <Thinking />
+                  )}
                 </div>
               </li>
             ))}
@@ -152,6 +177,43 @@ function AnswerView({ answer }: { answer: Answer }) {
     );
   }
   return <p className="max-w-[68ch] leading-[1.6] whitespace-pre-wrap text-ink">{answer.text}</p>;
+}
+
+function ProblemView({
+  problem,
+  pending,
+  onRetry,
+}: {
+  problem: Problem;
+  pending: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="flex max-w-[68ch] flex-col items-start gap-4 rounded-card border border-rule-2 px-6 py-4">
+      <div className="flex gap-3">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          className="mt-0.5 size-5 shrink-0 text-ink"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        >
+          <path d="M10 2.75 17.75 16.5H2.25z" strokeLinejoin="round" />
+          <path d="M10 8v4M10 14.25v.5" strokeLinecap="round" />
+        </svg>
+        <div className="flex flex-col gap-1">
+          <p className="font-display text-[1.125rem] leading-[1.3] font-medium text-ink">
+            {problem.title}
+          </p>
+          {problem.detail ? <p className="leading-[1.6] text-ink-2">{problem.detail}</p> : null}
+        </div>
+      </div>
+      <button type="button" onClick={onRetry} disabled={pending} className={KEY_CLASS}>
+        Try again
+      </button>
+    </div>
+  );
 }
 
 function Thinking() {
