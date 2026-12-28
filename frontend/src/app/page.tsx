@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import { AnswerText } from "@/components/AnswerText";
 import { askForAnswer, type Answer, type Problem } from "@/lib/askForAnswer";
 
 type Item = { question: string; answer?: Answer; problem?: Problem };
@@ -176,7 +177,7 @@ function AnswerView({ answer }: { answer: Answer }) {
       </div>
     );
   }
-  return <p className="max-w-[68ch] leading-[1.6] whitespace-pre-wrap text-ink">{answer.text}</p>;
+  return <AnswerText text={answer.text} citations={answer.citations} />;
 }
 
 function ProblemView({

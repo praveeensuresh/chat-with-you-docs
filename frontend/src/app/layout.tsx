@@ -11,7 +11,7 @@ const familjen = Familjen_Grotesk({
 const plex = IBM_Plex_Sans({
   variable: "--font-plex",
   subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: ["400", "500", "600"],
 });
 
 const jetbrains = JetBrains_Mono({
