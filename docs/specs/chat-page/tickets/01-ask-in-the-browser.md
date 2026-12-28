@@ -43,25 +43,33 @@ goes from the browser through `POST /answers` and `answer` to Claude and Qdrant 
 
 ## Acceptance criteria
 
-- [ ] Safety Floor: `cd backend && uv run pytest -q` runs before the change; the ticket records the result (85 passed expected).
-- [ ] The factory move lands first, and `backend/tests/test_cli.py` passes unchanged after it.
-- [ ] A matching question returns `200` with `text`, `found: true`, Citations with `document_name`, `page` and `text`, and both token counts. No Citation has `score`.
-- [ ] A question with no matching Chunks returns `200` with `found: false` and the refusal sentence.
-- [ ] The server's default `top_k` is used; a `top_k` field in the body has no effect.
-- [ ] A `200` reply to a request with `Origin: http://localhost:3000` carries `access-control-allow-origin`.
-- [ ] The embedding model is loaded before the first request is served.
-- [ ] The page shows the question, a "thinking" indicator, then the Answer text. The send control is disabled while waiting.
-- [ ] The page follows the system light or dark setting; the design was made with the `impeccable` skill.
-- [ ] `pnpm lint` and `pnpm build` pass in the frontend.
-- [ ] One manual run: ingest a real PDF, start the backend and the page, ask a real question, see a real Answer from Claude.
-- [ ] Tests call each module only at its agreed test point.
-- [ ] Old code is deleted: the three factory definitions in the command line module; the starter page content and the starter images in `public/` that only it uses.
+- [x] Safety Floor: `cd backend && uv run pytest -q` runs before the change; the ticket records the result (85 passed expected).
+- [x] The factory move lands first, and `backend/tests/test_cli.py` passes unchanged after it.
+- [x] A matching question returns `200` with `text`, `found: true`, Citations with `document_name`, `page` and `text`, and both token counts. No Citation has `score`.
+- [x] A question with no matching Chunks returns `200` with `found: false` and the refusal sentence.
+- [x] The server's default `top_k` is used; a `top_k` field in the body has no effect.
+- [x] A `200` reply to a request with `Origin: http://localhost:3000` carries `access-control-allow-origin`.
+- [x] The embedding model is loaded before the first request is served.
+- [x] The page shows the question, a "thinking" indicator, then the Answer text. The send control is disabled while waiting.
+- [x] The page uses the light theme only (user decision, replaces "follows the system light or dark setting"); the design was made with the `impeccable` skill.
+- [x] `pnpm lint` and `pnpm build` pass in the frontend.
+- [x] One manual run: ingest a real PDF, start the backend and the page, ask a real question, see a real Answer from Claude.
+- [x] Tests call each module only at its agreed test point.
+- [x] Old code is deleted: the three factory definitions in the command line module; the starter page content and the starter images in `public/` that only it uses.
 
 ## Safety Floor
 
 Command: `cd backend && uv run pytest -q`
 
 Result (2026-12-29, before any change): 85 passed in 20.41s.
+
+## Implementation notes
+
+- The lifespan hook embeds one throw-away query. The uvicorn log shows the model weights load before "Application startup complete". No automated test covers this, because the route tests do not run the lifespan.
+- Manual run on 2026-12-29: ingested `/usr/share/doc/shared-mime-info/shared-mime-info-spec.pdf` (62 Chunks). Asked a real question and got a real Claude Answer with markers. Asked an off-topic question and got the refusal block. Screenshots are in the phase 3 scratchpad `screens/t19-*.png`.
+- Port 3000 on this machine is held by another project's container. The page ran on port 3001. The backend ran behind a scratch launcher that adds an outer CORS layer for `http://localhost:3001`. The app code still allows only `http://localhost:3000`, and `test_answers_reply_carries_cors_header_for_the_page_origin` covers that.
+- The first `pnpm build` in the fresh worktree failed in Turbopack with "next/font/google queries have exactly one entry". `rm -rf .next` and a rebuild passed. The same source builds clean in a fresh copy.
+- No error path yet: a network or HTTP failure leaves no Answer and clears the thinking state. Ticket 3 adds problem replies and the problem UI. With no API key the route fails with a 500 until ticket 3 adds the 503.
 
 ## Blocked by
 

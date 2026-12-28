@@ -64,7 +64,7 @@ Both run locally. Browser upload and the live deploy are later phases.
 20. As a visitor, I want a "Try again" button on a failed question, so that I can send it again without typing it again.
 21. As a visitor, I want my typed text kept when a question fails, so that I lose nothing.
 22. As a developer, I want a failed question kept out of the Turns, so that the next Rewritten question is not built from a broken history.
-23. As a visitor, I want the page to follow my system light or dark setting, so that it is comfortable to read.
+23. As a visitor, I want the page in one calm light theme, so that it is comfortable to read.
 24. As a visitor, I want the input box fixed at the bottom of the page, so that I can always type the next question.
 25. As a developer, I want one HTTP front door, `POST /answers`, that returns one Answer, so that the page and any later client share one contract.
 26. As a developer, I want the endpoint to call the existing `answer` front door, so that no answer-step logic is repeated in the HTTP layer.
@@ -143,7 +143,7 @@ Both run locally. Browser upload and the live deploy are later phases.
 - The Answer text is rendered as Markdown with `react-markdown`, a new frontend dependency. Raw HTML stays off (its default). Each valid `[n]` marker is replaced by a Citation chip before rendering, through the renderer's link override.
 - A Citation chip is a real `button`. Hover and keyboard focus open its popover; a click or tap toggles it; Escape closes it. The pointer can move into the popover without closing it, and no timer closes it (WCAG 2.2 success criterion 1.4.13). The accessible name says "Citation n".
 - The popover shows the Document name, the page and the full Chunk text, in a box with a maximum height that scrolls. There is no "View source" link, because the PDF file is not kept.
-- The page follows the system light or dark setting. Layout: one column, grey number chips, input fixed at the bottom. The visual design is made with the `impeccable` skill in the page ticket.
+- The page uses the light theme only (DESIGN.md defines no dark palette). Layout: one column, number chips, input fixed at the bottom. The visual design is made with the `impeccable` skill in the page ticket.
 - The backend URL comes from `NEXT_PUBLIC_API_URL` (already in the frontend env example).
 
 ### Documentation
@@ -256,7 +256,7 @@ Both run locally. Browser upload and the live deploy are later phases.
 ### Chat page — `/` route, `Home` (interface change)
 
 1. **Name and job.** The `/` page holds one Conversation: it takes questions, shows Answers and problems, and keeps the Turns.
-2. **What it hides.** The Conversation state; the in-flight flag and the "thinking" indicator; adding a Turn only after an Answer; "Try again" with the kept question; "New conversation"; the fixed input box; the light and dark theme.
+2. **What it hides.** The Conversation state; the in-flight flag and the "thinking" indicator; adding a Turn only after an Answer; "Try again" with the kept question; "New conversation"; the fixed input box; the light theme.
 3. **Interface.** A browser route at `/` with no query parameters. It needs `NEXT_PUBLIC_API_URL` at build time.
 4. **Test point.** The manual browser run against the real backend, with a real Document and the real Claude.
 5. **Deletion test.** Delete it and there is no web chat; the project is CLI only again.
