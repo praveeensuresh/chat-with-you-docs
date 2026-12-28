@@ -26,15 +26,16 @@ A new HTTP front door, `POST /answers`, takes a question and the recent Turns an
 Answer as JSON. A new chat page on `localhost:3000` calls it.
 
 - The person types a question. The page shows a "thinking" indicator, then the Answer.
-- The Answer text renders as Markdown. Each `[n]` marker becomes a small number chip inside the
-  text, in the style of NotebookLM.
+- The Answer text renders as Markdown. Each `[n]` marker becomes a Citation chip inside the
+  text: a bracketed blue mono marker on the grounded wash, as `DESIGN.md` sets.
 - Hover, keyboard focus or a tap on a chip opens a popover with the Document name, the page and
   the full Chunk text.
 - Follow-up questions work: the page keeps the Turns of the Conversation and sends the recent
   ones with each question. The server remembers nothing.
 - A "New conversation" button clears the Turns. A page reload also clears them.
-- A refusal shows as a normal Answer. A failure shows its problem title and detail under the
-  question, keeps the typed text, and offers "Try again".
+- A refusal shows as a normal Answer under the title "Your Documents do not answer this.". A
+  failure shows its problem title and detail in ink text with an icon under the question, keeps
+  the typed text, and offers "Try again".
 - Every error reply from the backend uses RFC 9457 problem details, with a status code chosen
   by RFC 9110.
 
@@ -47,7 +48,7 @@ Both run locally. Browser upload and the live deploy are later phases.
 3. As a visitor, I want a "thinking" indicator while the Answer is on its way, so that I know the page did not freeze.
 4. As a visitor, I want the send control disabled while an Answer is on its way, so that I do not send the same question twice by accident.
 5. As a visitor, I want the Answer text to show real bold, lists and paragraphs, so that a long Answer is easy to read.
-6. As a visitor, I want each Citation marker shown as a small number chip inside the text, so that I can see which statement each proof belongs to.
+6. As a visitor, I want each Citation marker shown as a bracketed number chip inside the text, so that I can see which statement each proof belongs to.
 7. As a visitor, I want to hover over a chip and see the Document name, the page and the Chunk text, so that I can check the statement without leaving the page.
 8. As a visitor on a phone, I want to tap a chip to open and close its popover, so that Citations work without a mouse.
 9. As a keyboard user, I want to reach each chip with Tab and open it on focus, so that Citations work without a mouse.
@@ -56,7 +57,7 @@ Both run locally. Browser upload and the live deploy are later phases.
 12. As a screen reader user, I want each chip announced as a Citation with its number, so that I know what the button does.
 13. As a visitor, I want the full Chunk text in the popover, in a box that scrolls, so that I see the whole proof and the page stays tidy.
 14. As a visitor, I want the same Citation number to mean the same Chunk everywhere in one Answer, so that repeated chips are not confusing.
-15. As a visitor, I want a refusal shown as a normal Answer with the sentence "I could not find the answer in your Documents.", so that I understand the Documents do not say.
+15. As a visitor, I want a refusal shown as a normal Answer under the title "Your Documents do not answer this." with the sentence "I could not find the answer in your Documents.", so that I understand the Documents do not say.
 16. As a visitor, I want to ask a follow-up in normal words, such as "what about the second one?", so that I do not repeat the whole question.
 17. As a visitor, I want a "New conversation" button, so that I can change topic without old Turns confusing the next question.
 18. As a visitor, I want a page reload to start a new Conversation, so that the page has no hidden state.
@@ -138,12 +139,13 @@ Both run locally. Browser upload and the live deploy are later phases.
 - One route, `/`, in the Next.js app. It replaces the starter page.
 - The Conversation lives in React state: a list of Turns that have an Answer, plus the shown items (question, Answer or problem). Only answered Turns go into `history`, and only the last 6 are sent.
 - The send control is disabled while a request is in flight. A "thinking" indicator shows in place of the Answer.
-- On a problem reply, the page shows `title` and `detail` under the question, keeps the question text, and offers "Try again". A network failure with no reply shows a fixed problem with the title "Network error". No Turn is added.
+- On a problem reply, the page shows `title` and `detail` in ink text with an icon under the question (not the `--color-error` token, which breaks the `DESIGN.md` colour rules), keeps the question text, and offers "Try again". A network failure with no reply shows a fixed problem with the title "Network error". No Turn is added.
 - "New conversation" clears the Conversation. A reload clears it too.
 - The Answer text is rendered as Markdown with `react-markdown`, a new frontend dependency. Raw HTML stays off (its default). Each valid `[n]` marker is replaced by a Citation chip before rendering, through the renderer's link override.
 - A Citation chip is a real `button`. Hover and keyboard focus open its popover; a click or tap toggles it; Escape closes it. The pointer can move into the popover without closing it, and no timer closes it (WCAG 2.2 success criterion 1.4.13). The accessible name says "Citation n".
 - The popover shows the Document name, the page and the full Chunk text, in a box with a maximum height that scrolls. There is no "View source" link, because the PDF file is not kept.
-- The page uses the light theme only (DESIGN.md defines no dark palette). Layout: one column, number chips, input fixed at the bottom. The visual design is made with the `impeccable` skill in the page ticket.
+- The page uses the light theme only (DESIGN.md defines no dark palette). Layout: one column, Citation chips, input fixed at the bottom. The visual design is made with the `impeccable` skill in the page ticket.
+- Where `DESIGN.md` and this spec differ, `DESIGN.md` sets the look and this spec sets the behaviour and the scope. The user decided this on 2026-12-29: light theme only; Citation chips look like bracketed blue mono markers on the grounded wash; errors use ink text with an icon; a refusal shows the title "Your Documents do not answer this." above the backend's own refusal sentence, which does not change.
 - The backend URL comes from `NEXT_PUBLIC_API_URL` (already in the frontend env example).
 
 ### Documentation
@@ -314,7 +316,8 @@ the `503` problem; clear the API key and see the `503` problem.
 
 - Browser upload of Documents. A later phase; it will also keep the PDF so that a "View source" link can open it.
 - The live deploy to Hugging Face Spaces and Vercel, and the production CORS origin.
-- Streaming the Answer token by token.
+- Streaming the Answer token by token, although `DESIGN.md` describes it.
+- A list of source quotes under each Answer, although `DESIGN.md` describes it. The popover is the only proof view.
 - Keeping a Conversation across a reload, or storing Conversations on the server.
 - A client-set `top_k`.
 - Showing the Rewritten question.

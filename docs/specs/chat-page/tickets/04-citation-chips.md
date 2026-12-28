@@ -19,7 +19,9 @@ The Answer reads like NotebookLM: formatted text, with a small number chip in pl
   on the chip. The pointer can move into the popover; no timer closes it (WCAG 2.2 SC 1.4.13).
 - The popover shows Document name, page and the full Chunk text in a box with a maximum height
   that scrolls. No "View source" link.
-- Style the chips and popover with the `impeccable` skill, in the same design as ticket 1.
+- Style the chips and popover with the `impeccable` skill, in the same design as ticket 1. The chip
+  looks like a bracketed blue mono marker on the grounded wash (`DESIGN.md`). No source list under
+  the Answer.
 
 ## Modules
 
