@@ -111,6 +111,14 @@ def test_answer_turns_a_refusal_into_not_found_with_friendly_text():
     assert result.text == "I could not find the answer in your Documents."
 
 
+def test_answer_treats_a_refusal_inside_other_text_as_not_found():
+    store = _seeded_store(("Paris is the capital of France.", "geo.pdf", 3))
+    result = answer("q", [], FakeEmbedder(), store, FakeLLM(["Sorry. NOT_IN_DOCUMENTS [1]"]))
+    assert result.found is False
+    assert result.citations == []
+    assert result.text == "I could not find the answer in your Documents."
+
+
 def test_answer_with_zero_hits_and_no_history_refuses_without_calling_the_llm():
     llm = FakeLLM([])
     result = answer("q", [], FakeEmbedder(), FakeVectorStore(), llm)
@@ -175,6 +183,16 @@ def test_answer_searches_on_the_rewritten_question():
     history = [Turn(question="Tell me about France.", answer="France is in Europe.")]
     answer("what is its capital?", history, embedder, store, llm)
     assert embedder.calls == [("query", "What is the capital of France?")]
+
+
+def test_answer_sends_the_rewritten_question_to_the_answer_call():
+    store = _seeded_store(("Paris is the capital of France.", "geo.pdf", 3))
+    llm = FakeLLM(["What is the capital of France?", "Paris [1]."])
+    history = [Turn(question="Tell me about France.", answer="France is in Europe.")]
+    answer("what is its capital?", history, FakeEmbedder(), store, llm)
+    _, answer_prompt = llm.calls[1]
+    assert "Question: What is the capital of France?" in answer_prompt
+    assert "what is its capital?" not in answer_prompt
 
 
 def test_answer_sends_only_the_last_six_turns_to_the_rewrite():

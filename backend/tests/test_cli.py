@@ -243,24 +243,6 @@ def test_cli_chat_exits_one_with_message_when_api_key_is_empty():
     make_llm.assert_not_called()
 
 
-# --- module entry point ---
-
-
-def test_running_the_module_lists_the_commands():
-    result = subprocess.run(
-        [sys.executable, "-m", "app.cli", "--help"],
-        cwd=Path(__file__).resolve().parent.parent,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode == 0
-    assert "ingest" in result.stdout
-    assert "search" in result.stdout
-    assert "reset" in result.stdout
-    assert "chat" in result.stdout
-
-
 def test_cli_chat_prints_a_turn_error_to_stderr_and_reads_the_next_line():
     store = _make_seeded_store("Paris is the capital of France.", "geo.pdf", 1)
     llm = FakeLLM([LLMError("rate limited"), "second answer"])
@@ -280,3 +262,42 @@ def test_cli_chat_passes_earlier_turns_to_the_next_question():
     _, rewrite_prompt = llm.calls[1]
     assert "tell me about France" in rewrite_prompt
     assert "France is in Europe." in rewrite_prompt
+
+
+def test_cli_chat_sends_the_answer_model_and_max_tokens_from_settings():
+    store = _make_seeded_store("Paris is the capital of France.", "geo.pdf", 1)
+    client = MagicMock()
+    client.messages.create.return_value.content = [MagicMock(type="text", text="Paris [1].")]
+    client.messages.create.return_value.usage.input_tokens = 1
+    client.messages.create.return_value.usage.output_tokens = 1
+    with (
+        patch("app.cli.settings.anthropic_api_key", "test-key"),
+        patch("app.cli.settings.answer_model", "claude-from-settings"),
+        patch("app.cli.settings.answer_max_tokens", 77),
+        patch("app.cli._make_embedder", return_value=FakeEmbedder()),
+        patch("app.cli._make_store", return_value=store),
+        patch("app.pipeline.adapters.Anthropic", return_value=client),
+    ):
+        result = runner.invoke(app, ["chat"], input="capital?\n")
+    assert result.exit_code == 0
+    _, kwargs = client.messages.create.call_args
+    assert kwargs["model"] == "claude-from-settings"
+    assert kwargs["max_tokens"] == 77
+
+
+# --- module entry point ---
+
+def test_running_the_module_lists_the_commands():
+    result = subprocess.run(
+        [sys.executable, "-m", "app.cli", "--help"],
+        cwd=Path(__file__).resolve().parent.parent,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0
+    assert "ingest" in result.stdout
+    assert "search" in result.stdout
+    assert "reset" in result.stdout
+    assert "chat" in result.stdout
+
