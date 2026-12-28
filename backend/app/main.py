@@ -48,11 +48,14 @@ def problem(status: int, detail: str, headers: dict[str, str] | None = None) -> 
     )
 
 
+_QUESTION_DETAIL = "Write a question of 1 to 2,000 characters."
 _LIMIT_DETAILS = {
-    "question": "Write a question of 1 to 2,000 characters.",
-    "history": "Send at most 6 Turns of history.",
+    ("question", "string_too_short"): _QUESTION_DETAIL,
+    ("question", "string_too_long"): _QUESTION_DETAIL,
+    ("history", "too_long"): "Send at most 6 Turns of history.",
+    ("turn", "string_too_long"): "Keep each Turn question and answer to at most 4,000 characters.",
 }
-_TURN_DETAIL = "Keep each Turn question and answer to at most 4,000 characters."
+_TURN_SHAPE_DETAIL = 'Give each Turn a "question" and an "answer" string.'
 _BODY_DETAIL = 'Send a JSON body with a "question" and a "history" list.'
 _HTTP_DETAILS = {
     404: "This path does not exist. Send questions to POST /answers.",
@@ -62,11 +65,13 @@ _HTTP_DETAILS = {
 
 @app.exception_handler(RequestValidationError)
 def on_invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
-    loc = exc.errors()[0]["loc"]
-    if len(loc) > 2 and loc[1] == "history":
-        return problem(422, _TURN_DETAIL)
+    error = exc.errors()[0]
+    loc = error["loc"]
     field = loc[1] if len(loc) > 1 else None
-    return problem(422, _LIMIT_DETAILS.get(field, _BODY_DETAIL))
+    if field == "history" and len(loc) > 2:
+        field = "turn"
+    fallback = _TURN_SHAPE_DETAIL if field == "turn" else _BODY_DETAIL
+    return problem(422, _LIMIT_DETAILS.get((field, error["type"]), fallback))
 
 
 @app.exception_handler(HTTPException)

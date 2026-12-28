@@ -171,6 +171,25 @@ def test_answers_rejects_a_request_over_the_limits_with_422_problem(adapters, bo
     assert field in problem["detail"]
 
 
+@pytest.mark.parametrize(
+    ("body", "detail"),
+    [
+        ({"question": "Why?", "history": "x"}, '"history" list'),
+        ({"question": "Why?", "history": [{"question": "q"}]}, '"answer"'),
+        ({"history": []}, '"question"'),
+    ],
+)
+def test_answers_422_detail_names_the_real_error(adapters, body, detail):
+    adapters(FakeVectorStore(), FakeLLM([]))
+
+    reply = client.post("/answers", json=body)
+
+    problem = _assert_problem(reply, 422, "Unprocessable Content")
+    assert detail in problem["detail"]
+    assert "6 Turns" not in problem["detail"]
+    assert "4,000" not in problem["detail"]
+
+
 def test_answers_accepts_a_question_of_2000_characters_after_trimming(adapters):
     adapters(FakeVectorStore(), FakeLLM(["rewritten question"]))
 
