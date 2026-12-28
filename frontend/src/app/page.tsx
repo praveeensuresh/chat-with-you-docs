@@ -17,15 +17,24 @@ export default function Home() {
   async function send() {
     const question = draft.trim();
     if (!question || pending) return;
+    const turns = items.flatMap((item) =>
+      item.answer ? [{ question: item.question, answer: item.answer.text }] : [],
+    );
     setPending(true);
     setItems((shown) => [...shown, { question }]);
     try {
-      const result = await askForAnswer(question, []);
+      const result = await askForAnswer(question, turns);
       setItems((shown) => [...shown.slice(0, -1), { question, answer: result.answer }]);
       setDraft("");
     } finally {
       setPending(false);
     }
+  }
+
+  function startOver() {
+    setItems([]);
+    setDraft("");
+    document.getElementById("question")?.focus();
   }
 
   function onSubmit(event: FormEvent) {
@@ -43,10 +52,18 @@ export default function Home() {
   return (
     <>
       <header className="sticky top-0 z-[var(--z-sticky)] border-b border-rule bg-paper">
-        <div className="mx-auto flex h-16 max-w-[calc(68ch+2*var(--gutter))] items-center px-[var(--gutter)]">
+        <div className="mx-auto flex h-16 max-w-[calc(68ch+2*var(--gutter))] items-center justify-between gap-4 px-[var(--gutter)]">
           <p className="font-display text-[1.125rem] font-semibold tracking-[-0.02em] text-ink">
             Chat With Your Docs
           </p>
+          <button
+            type="button"
+            onClick={startOver}
+            disabled={pending}
+            className="min-h-11 shrink-0 rounded-input border border-rule-2 bg-key-face px-4 font-display text-[0.9375rem] font-medium text-ink shadow-key transition-transform duration-[120ms] ease-[cubic-bezier(0.25,1,0.5,1)] hover:-translate-y-px active:translate-y-[3px] active:shadow-key-press disabled:translate-y-0 disabled:cursor-not-allowed disabled:bg-paper-3 disabled:text-muted disabled:shadow-none"
+          >
+            New conversation
+          </button>
         </div>
       </header>
 
