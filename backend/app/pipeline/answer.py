@@ -15,6 +15,12 @@ _SYSTEM_PROMPT = (
     "Use one number per bracket. "
     "If the Chunks do not contain the answer, reply with NOT_IN_DOCUMENTS and nothing else."
 )
+_REWRITE_SYSTEM_PROMPT = (
+    "You rewrite a follow-up question so that it stands on its own. "
+    "Use the earlier conversation only to resolve what the question refers to. "
+    "Reply with the rewritten question and nothing else."
+)
+_HISTORY_WINDOW = 6
 _MARKER = re.compile(r"(\s*)\[(\d+)\]")
 _REFUSAL_MARKER = "NOT_IN_DOCUMENTS"
 _REFUSAL_TEXT = "I could not find the answer in your Documents."
@@ -37,12 +43,33 @@ class Answer:
 
 class _State(TypedDict, total=False):
     question: str
+    history: list[Turn]
     embedder: Embedder
     store: VectorStore
     llm: LLM
     top_k: int
+    input_tokens: int
+    output_tokens: int
     hits: list[Hit]
     result: Answer
+
+
+def _rewrite(state: _State) -> _State:
+    conversation = "\n".join(
+        f"Question: {turn.question}\nAnswer: {turn.answer}"
+        for turn in state["history"][-_HISTORY_WINDOW:]
+    )
+    prompt = f"Conversation:\n{conversation}\n\nFollow-up question: {state['question']}"
+    reply = state["llm"].complete(_REWRITE_SYSTEM_PROMPT, prompt)
+    return {
+        "question": reply.text.strip(),
+        "input_tokens": state["input_tokens"] + reply.input_tokens,
+        "output_tokens": state["output_tokens"] + reply.output_tokens,
+    }
+
+
+def _route_from_start(state: _State) -> str:
+    return "rewrite" if state["history"] else "retrieve"
 
 
 def _retrieve(state: _State) -> _State:
@@ -83,8 +110,8 @@ def _generate(state: _State) -> _State:
             text=text,
             citations=citations,
             found=found,
-            input_tokens=reply.input_tokens,
-            output_tokens=reply.output_tokens,
+            input_tokens=state["input_tokens"] + reply.input_tokens,
+            output_tokens=state["output_tokens"] + reply.output_tokens,
         )
     }
 
@@ -92,7 +119,11 @@ def _generate(state: _State) -> _State:
 def _refuse(state: _State) -> _State:
     return {
         "result": Answer(
-            text=_REFUSAL_TEXT, citations=[], found=False, input_tokens=0, output_tokens=0
+            text=_REFUSAL_TEXT,
+            citations=[],
+            found=False,
+            input_tokens=state["input_tokens"],
+            output_tokens=state["output_tokens"],
         )
     }
 
@@ -105,7 +136,9 @@ _graph = StateGraph(_State)
 _graph.add_node("retrieve", _retrieve)
 _graph.add_node("generate", _generate)
 _graph.add_node("refuse", _refuse)
-_graph.add_edge(START, "retrieve")
+_graph.add_node("rewrite", _rewrite)
+_graph.add_conditional_edges(START, _route_from_start, ["rewrite", "retrieve"])
+_graph.add_edge("rewrite", "retrieve")
 _graph.add_conditional_edges("retrieve", _route_after_retrieve, ["generate", "refuse"])
 _graph.add_edge("generate", END)
 _graph.add_edge("refuse", END)
@@ -121,6 +154,15 @@ def answer(
     top_k: int = 5,
 ) -> Answer:
     state = _answer_graph.invoke(
-        {"question": question, "embedder": embedder, "store": store, "llm": llm, "top_k": top_k}
+        {
+            "question": question,
+            "history": history,
+            "embedder": embedder,
+            "store": store,
+            "llm": llm,
+            "top_k": top_k,
+            "input_tokens": 0,
+            "output_tokens": 0,
+        }
     )
     return state["result"]

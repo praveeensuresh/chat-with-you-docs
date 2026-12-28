@@ -205,12 +205,12 @@ def test_cli_chat_prints_answer_citations_and_token_counts():
 
 def test_cli_chat_answers_each_line_until_end_of_input():
     store = _make_seeded_store("Paris is the capital of France.", "geo.pdf", 1)
-    llm = FakeLLM(["first answer", "second answer"])
+    llm = FakeLLM(["first answer", "two rewritten", "second answer"])
     result = _chat(store, llm, "one\n\ntwo\n")
     assert result.exit_code == 0
     assert "first answer" in result.output
     assert "second answer" in result.output
-    assert len(llm.calls) == 2
+    assert len(llm.calls) == 3
 
 
 def test_cli_chat_stops_on_exit():
@@ -269,3 +269,14 @@ def test_cli_chat_prints_a_turn_error_to_stderr_and_reads_the_next_line():
     assert "rate limited" in result.stderr
     assert "second answer" in result.stdout
     assert len(llm.calls) == 2
+
+
+def test_cli_chat_passes_earlier_turns_to_the_next_question():
+    store = _make_seeded_store("Paris is the capital of France.", "geo.pdf", 1)
+    llm = FakeLLM(["France is in Europe.", "What is the capital of France?", "Paris."])
+    result = _chat(store, llm, "tell me about France\nwhat is its capital?\n")
+    assert result.exit_code == 0
+    assert "Paris." in result.stdout
+    _, rewrite_prompt = llm.calls[1]
+    assert "tell me about France" in rewrite_prompt
+    assert "France is in Europe." in rewrite_prompt

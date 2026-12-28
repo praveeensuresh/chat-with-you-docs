@@ -27,15 +27,20 @@ ADR-0007 (the rewrite conditional edge).
 
 ## Acceptance criteria
 
-- [ ] No history → the rewrite step does not run (one entry in `FakeLLM.calls`).
-- [ ] History → the rewrite runs, and its prompt contains the earlier Turns.
-- [ ] The search runs on the Rewritten question, not the raw follow-up.
-- [ ] Only the last 6 Turns reach the rewrite prompt.
-- [ ] History with zero Hits → rewrite runs, answer call skipped, `found` false.
-- [ ] Token counts are summed over the rewrite and answer calls.
-- [ ] `chat` passes earlier Turns to the next question.
-- [ ] Tests call each module only at its agreed test point; no test calls graph nodes.
-- [ ] Old code is deleted: none named by the spec.
+- [x] No history → the rewrite step does not run (one entry in `FakeLLM.calls`).
+- [x] History → the rewrite runs, and its prompt contains the earlier Turns.
+- [x] The search runs on the Rewritten question, not the raw follow-up.
+- [x] Only the last 6 Turns reach the rewrite prompt.
+- [x] History with zero Hits → rewrite runs, answer call skipped, `found` false.
+- [x] Token counts are summed over the rewrite and answer calls.
+- [x] `chat` passes earlier Turns to the next question.
+- [x] Tests call each module only at its agreed test point; no test calls graph nodes.
+- [x] Old code is deleted: none named by the spec.
+
+## Safety floor
+
+- Before changes: `cd backend && uv run pytest -q` → 75 passed.
+- After changes: `cd backend && uv run pytest -q` → 82 passed; `uv run ruff check .` clean.
 
 ## Blocked by
 

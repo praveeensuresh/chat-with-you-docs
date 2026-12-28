@@ -4,6 +4,7 @@ import typer
 
 from app.config import settings
 from app.pipeline.adapters import ClaudeLLM, E5Embedder, QdrantStore
+from app.pipeline.answer import Turn
 from app.pipeline.answer import answer as _answer
 from app.pipeline.ingest import ingest as _ingest
 from app.pipeline.search import search as _search
@@ -86,6 +87,7 @@ def chat(
     except Exception as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1)
+    history: list[Turn] = []
     while True:
         try:
             question = input("> ").strip()
@@ -96,7 +98,7 @@ def chat(
         if not question:
             continue
         try:
-            result = _answer(question, [], embedder, store, llm, top_k=top_k)
+            result = _answer(question, history, embedder, store, llm, top_k=top_k)
         except Exception as exc:
             typer.echo(str(exc), err=True)
             continue
@@ -104,6 +106,7 @@ def chat(
         for number, hit in enumerate(result.citations, start=1):
             typer.echo(f"[{number}] {hit.document_name}, page {hit.page}: {_trim(hit.text)}")
         typer.echo(f"Tokens: {result.input_tokens} in, {result.output_tokens} out")
+        history.append(Turn(question=question, answer=result.text))
 
 
 if __name__ == "__main__":

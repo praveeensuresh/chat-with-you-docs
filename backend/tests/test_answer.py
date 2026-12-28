@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.pipeline.answer import answer
+from app.pipeline.answer import Turn, answer
 from app.pipeline.fakes import FakeEmbedder, FakeLLM, FakeVectorStore
 from app.pipeline.seams import Chunk, ChunkPayload, LLMError
 
@@ -147,3 +147,62 @@ def test_answer_lets_llm_error_propagate():
     store = _seeded_store(("Paris is the capital of France.", "geo.pdf", 3))
     with pytest.raises(LLMError, match="rate limited"):
         answer("q", [], FakeEmbedder(), store, FakeLLM([LLMError("rate limited")]))
+
+
+def test_answer_without_history_skips_the_rewrite():
+    store = _seeded_store(("Paris is the capital of France.", "geo.pdf", 3))
+    llm = FakeLLM(["Paris [1]."])
+    answer("capital of France?", [], FakeEmbedder(), store, llm)
+    assert len(llm.calls) == 1
+
+
+def test_answer_with_history_rewrites_using_the_earlier_turns():
+    store = _seeded_store(("Paris is the capital of France.", "geo.pdf", 3))
+    llm = FakeLLM(["What is the capital of France?", "Paris [1]."])
+    history = [Turn(question="Tell me about France.", answer="France is in Europe.")]
+    answer("what is its capital?", history, FakeEmbedder(), store, llm)
+    assert len(llm.calls) == 2
+    _, rewrite_prompt = llm.calls[0]
+    assert "Tell me about France." in rewrite_prompt
+    assert "France is in Europe." in rewrite_prompt
+    assert "what is its capital?" in rewrite_prompt
+
+
+def test_answer_searches_on_the_rewritten_question():
+    store = _seeded_store(("Paris is the capital of France.", "geo.pdf", 3))
+    embedder = FakeEmbedder()
+    llm = FakeLLM(["What is the capital of France?", "Paris [1]."])
+    history = [Turn(question="Tell me about France.", answer="France is in Europe.")]
+    answer("what is its capital?", history, embedder, store, llm)
+    assert embedder.calls == [("query", "What is the capital of France?")]
+
+
+def test_answer_sends_only_the_last_six_turns_to_the_rewrite():
+    store = _seeded_store(("Paris is the capital of France.", "geo.pdf", 3))
+    llm = FakeLLM(["rewritten", "Paris [1]."])
+    history = [Turn(question=f"question {n}?", answer=f"answer {n}.") for n in range(1, 9)]
+    answer("and then?", history, FakeEmbedder(), store, llm)
+    _, rewrite_prompt = llm.calls[0]
+    assert "question 1?" not in rewrite_prompt
+    assert "answer 2." not in rewrite_prompt
+    for n in range(3, 9):
+        assert f"question {n}?" in rewrite_prompt
+        assert f"answer {n}." in rewrite_prompt
+
+
+def test_answer_sums_tokens_over_the_rewrite_and_answer_calls():
+    store = _seeded_store(("Paris is the capital of France.", "geo.pdf", 3))
+    llm = FakeLLM(["What is the capital of France?", "Paris [1]."])
+    history = [Turn(question="Tell me about France.", answer="France is in Europe.")]
+    result = answer("what is its capital?", history, FakeEmbedder(), store, llm)
+    assert (result.input_tokens, result.output_tokens) == (20, 10)
+
+
+def test_answer_with_history_and_zero_hits_rewrites_but_skips_the_answer_call():
+    llm = FakeLLM(["What is the capital of France?"])
+    history = [Turn(question="Tell me about France.", answer="France is in Europe.")]
+    result = answer("what is its capital?", history, FakeEmbedder(), FakeVectorStore(), llm)
+    assert len(llm.calls) == 1
+    assert result.found is False
+    assert result.citations == []
+    assert (result.input_tokens, result.output_tokens) == (10, 5)
