@@ -22,6 +22,7 @@ from app.pipeline.seams import (
     LLMError,
     LLMReply,
     SearchResult,
+    StoreError,
 )
 
 _PASSAGE_PREFIX = "passage: "
@@ -79,29 +80,32 @@ class QdrantStore:
             )
             for chunk in chunks
         ]
-        self._client.upsert(collection_name=self._collection, points=points)
+        try:
+            self._client.upsert(collection_name=self._collection, points=points)
+        except Exception as exc:
+            raise StoreError(str(exc)) from exc
 
     def delete_by_document(self, document_id: str) -> None:
-        self._client.delete(
-            collection_name=self._collection,
-            points_selector=FilterSelector(
-                filter=Filter(
-                    must=[
-                        FieldCondition(
-                            key="document_id", match=MatchValue(value=document_id)
-                        )
-                    ]
-                )
-            ),
+        selector = FilterSelector(
+            filter=Filter(
+                must=[FieldCondition(key="document_id", match=MatchValue(value=document_id))]
+            )
         )
+        try:
+            self._client.delete(collection_name=self._collection, points_selector=selector)
+        except Exception as exc:
+            raise StoreError(str(exc)) from exc
 
     def search(self, query_vector: list[float], top_k: int) -> list[SearchResult]:
-        response = self._client.query_points(
-            collection_name=self._collection,
-            query=query_vector,
-            limit=top_k,
-            with_payload=True,
-        )
+        try:
+            response = self._client.query_points(
+                collection_name=self._collection,
+                query=query_vector,
+                limit=top_k,
+                with_payload=True,
+            )
+        except Exception as exc:
+            raise StoreError(str(exc)) from exc
         return [
             SearchResult(
                 payload=ChunkPayload(
@@ -117,8 +121,11 @@ class QdrantStore:
         ]
 
     def clear(self) -> None:
-        self._client.delete_collection(self._collection)
-        self._ensure_collection()
+        try:
+            self._client.delete_collection(self._collection)
+            self._ensure_collection()
+        except Exception as exc:
+            raise StoreError(str(exc)) from exc
 
 
 class ClaudeLLM:

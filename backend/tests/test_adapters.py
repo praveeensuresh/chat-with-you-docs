@@ -8,10 +8,11 @@ import numpy as np
 import pytest
 from anthropic import APIConnectionError
 from qdrant_client import QdrantClient
+from qdrant_client.http.exceptions import ResponseHandlingException
 from qdrant_client.models import Distance, VectorParams
 
 from app.pipeline.adapters import ClaudeLLM, E5Embedder, QdrantStore
-from app.pipeline.seams import VECTOR_SIZE, Chunk, ChunkPayload, LLMError
+from app.pipeline.seams import VECTOR_SIZE, Chunk, ChunkPayload, LLMError, StoreError
 
 _ID_NS = uuid.UUID("c2b7f1a0-5d9e-4b8c-a3f6-1e2d3c4b5a67")
 
@@ -291,4 +292,26 @@ def test_claude_llm_turns_an_anthropic_error_into_llm_error_chained_to_it():
         llm = ClaudeLLM(api_key="k", model="m", max_tokens=10)
         with pytest.raises(LLMError) as raised:
             llm.complete("s", "p")
+    assert raised.value.__cause__ is original
+
+
+@pytest.mark.parametrize(
+    ("client_method", "call"),
+    [
+        ("upsert", lambda store: store.upsert([_make_chunk("a", [0.0] * VECTOR_SIZE, "doc", "text")])),
+        ("delete", lambda store: store.delete_by_document("doc")),
+        ("query_points", lambda store: store.search([0.0] * VECTOR_SIZE, top_k=5)),
+        ("delete_collection", lambda store: store.clear()),
+    ],
+)
+def test_qdrant_store_raises_store_error_chained_to_a_client_failure(client_method, call):
+    client = MagicMock()
+    client.get_collections.return_value.collections = []
+    store = QdrantStore(url="", api_key="", collection="c", _client=client)
+    original = ResponseHandlingException(ConnectionError("down"))
+    getattr(client, client_method).side_effect = original
+
+    with pytest.raises(StoreError) as raised:
+        call(store)
+
     assert raised.value.__cause__ is original

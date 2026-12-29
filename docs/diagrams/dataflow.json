@@ -26,7 +26,8 @@
           "rewritten",
           "query_vector",
           "qdrant",
-          "ranked"
+          "ranked",
+          "page"
         ],
         "note": "A question, rewritten if earlier Turns exist, becomes numbers. Qdrant returns the top 5 Hits."
       },
@@ -37,9 +38,10 @@
           "ranked",
           "claude",
           "terminal",
-          "rewritten"
+          "rewritten",
+          "page"
         ],
-        "note": "Claude answers from the numbered Hits only. The Answer is printed and kept as a Turn."
+        "note": "Claude answers from the numbered Hits only. The page shows each [n] as a Citation chip and keeps the Turn."
       }
     ],
     "viewBox": [
@@ -133,7 +135,7 @@
       "id": "question",
       "type": "external",
       "label": "Your question",
-      "sublabel": "read by the chat command",
+      "sublabel": "from the CLI or the page",
       "stage": 0,
       "row": 2,
       "width": 150,
@@ -186,12 +188,23 @@
       "id": "terminal",
       "type": "external",
       "label": "Answer",
-      "sublabel": "text, Citations, found",
+      "sublabel": "JSON reply or printed",
       "stage": 4,
       "row": 3,
       "width": 150,
       "height": 64,
       "tag": "plus token counts"
+    },
+    {
+      "id": "page",
+      "type": "frontend",
+      "label": "Chat page",
+      "sublabel": "keeps the Turns",
+      "tag": "POST /answers",
+      "stage": 0,
+      "row": 3,
+      "width": 150,
+      "height": 64
     }
   ],
   "flows": [
@@ -306,7 +319,7 @@
       "id": "f-answer-turn",
       "from": "terminal",
       "to": "rewritten",
-      "label": "print, store Turn",
+      "label": "keep as a Turn",
       "variant": "dashed"
     },
     {
@@ -326,6 +339,13 @@
         530,
         325
       ]
+    },
+    {
+      "id": "f-page-question",
+      "from": "page",
+      "to": "question",
+      "label": "question, last 6 Turns",
+      "variant": "emphasis"
     }
   ],
   "cards": [

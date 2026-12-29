@@ -2,7 +2,7 @@
 
 Ask questions about your own PDF documents and get answers that come only from those documents.
 
-This repo builds the backend pipeline first: load a PDF, break it into chunks, store it in Qdrant, and retrieve the right chunks for any question. The command line lets you test the whole pipeline before a web UI is added.
+The backend loads a PDF, breaks it into chunks, stores them in Qdrant, and finds the right chunks for a question. Claude then writes an Answer from those chunks only, with a numbered Citation for each fact. You can ask from the command line or from a web page on your own machine.
 
 ---
 
@@ -13,7 +13,8 @@ This repo builds the backend pipeline first: load a PDF, break it into chunks, s
 3. It turns each chunk into a list of numbers (an embedding) using the `e5-base` model.
 4. It stores those numbers in Qdrant (a vector database).
 5. When you ask a question, it turns the question into numbers the same way and finds the closest chunks.
-6. It prints each matching chunk with the document name, page number, and text.
+6. Claude writes an Answer from those chunks only. Each fact gets a marker such as `[1]` that points to its chunk.
+7. If the chunks do not hold the answer, you get a refusal, not a guess.
 
 ---
 
@@ -40,10 +41,10 @@ For local development, leave `QDRANT_URL` as `http://localhost:6333` and `QDRANT
 ### 2. Start Qdrant
 
 ```bash
-docker compose up -d
+docker compose up -d qdrant
 ```
 
-This starts a local Qdrant server on port 6333.
+This starts a local Qdrant server on port 6333. Name the `qdrant` service. A plain `docker compose up -d` also starts the backend container on port 8000, and then `uvicorn` cannot use that port.
 
 ### 3. Install backend dependencies
 
@@ -51,6 +52,19 @@ This starts a local Qdrant server on port 6333.
 cd backend
 uv sync
 ```
+
+### 4. Install frontend dependencies
+
+The frontend uses pnpm 10 through corepack (ADR-0012).
+
+```bash
+cd frontend
+corepack enable
+pnpm install
+cp .env.local.example .env.local
+```
+
+`frontend/.env.local` holds one setting. `NEXT_PUBLIC_API_URL` is the backend URL. Keep it as `http://localhost:8000` for local work. Next.js reads it when the page starts or builds, so restart `pnpm dev` after you change it.
 
 ---
 
@@ -177,6 +191,71 @@ uv run python -m app.cli search "anything"
 
 ---
 
+### `chat` — Ask questions and get cited Answers
+
+```
+uv run python -m app.cli chat [--top-k N]
+```
+
+This needs `ANTHROPIC_API_KEY` in `backend/.env`. Type a question at the `>` prompt. Claude answers from your stored chunks only. Ask a follow-up in normal words, such as "what about the second one?". The command keeps the earlier questions and Answers of this chat. Type `exit` or press Ctrl+D to stop.
+
+**Example:**
+
+```
+> What is gradient descent?
+Gradient descent is an optimization algorithm that minimizes a loss function [1]. The learning rate sets the size of each step [2].
+[1] machine-learning-paper.pdf, page 3: Gradient descent is an optimization algorithm used to minimize a loss function...
+[2] machine-learning-paper.pdf, page 12: The learning rate controls how large each step is during gradient descent...
+Tokens: 1830 in, 64 out
+```
+
+- Each `[n]` in the text points to the numbered Citation line under it. The line names the Document, the page and the Chunk text.
+- `Tokens` shows what this question cost in Claude input and output tokens.
+- When your Documents do not hold the answer, it prints `I could not find the answer in your Documents.`
+- When Claude fails, it prints the error and the prompt stays open.
+
+---
+
+## Web chat
+
+The web chat is one page on `http://localhost:3000`. It calls the backend at `POST /answers`. Use three terminals.
+
+1. Start Qdrant from the repo root: `docker compose up -d qdrant`.
+2. Start the backend:
+
+   ```bash
+   cd backend
+   uv run uvicorn app.main:app --reload
+   ```
+
+   The server loads the embedding model before it accepts requests. Wait for `Application startup complete.` If Qdrant is not running, the server stops with the error.
+3. Start the page:
+
+   ```bash
+   cd frontend
+   pnpm dev
+   ```
+
+4. Open `http://localhost:3000` and ask a question.
+
+If the first `pnpm dev` in a fresh clone shows `next/font/google queries have exactly one entry`, stop it, delete `frontend/.next`, and start it again.
+
+The backend allows requests only from `http://localhost:3000` (CORS). If another app uses port 3000, Next.js picks another port, and the page cannot read the replies. Stop the other app first. `GET http://localhost:8000/health` tells you the server is up. If `ANTHROPIC_API_KEY` is empty, the server still starts, but each question returns a "Service Unavailable" problem.
+
+### Citation chips
+
+Each `[n]` marker in an Answer shows as a small blue chip. Point at a chip, tab to it, or tap it. A popover opens with the Document name, the page and the full chunk text. Press Escape to close it. A repeated number means the same chunk.
+
+### Follow-up questions and "New conversation"
+
+The page keeps the questions and Answers of the current Conversation. It sends the last 6 with each new question, so follow-ups work. The server keeps nothing (ADR-0014). "New conversation" or a page reload starts again.
+
+### Errors
+
+Every error reply uses RFC 9457 problem details (ADR-0013). The page shows the problem title and detail under your question, keeps your text, and offers "Try again".
+
+---
+
 ## Re-ingesting a file
 
 You can run `ingest` on the same file more than once. The old chunks are deleted first and then the new ones are written. You will never get duplicate results.
@@ -201,7 +280,15 @@ cd backend
 uv run pytest
 ```
 
-All tests run fast with no model download or live Qdrant server — they use in-memory fakes.
+All tests run fast with no model download, live Qdrant server or Claude call. They use in-memory fakes.
+
+Check the frontend with:
+
+```bash
+cd frontend
+pnpm lint
+pnpm build
+```
 
 ---
 
@@ -210,21 +297,23 @@ All tests run fast with no model download or live Qdrant server — they use in-
 ```
 backend/
   app/
-    cli.py              # Typer CLI (ingest / search / reset)
+    cli.py              # Typer CLI (ingest / search / reset / chat)
+    main.py             # FastAPI app: GET /health, POST /answers
+    wiring.py           # Builds the real adapters for the CLI and the API
     config.py           # Settings read from .env
     pipeline/
       ingest.py         # ingest() front door: PDF -> chunks -> store
       search.py         # search() front door: question -> hits
-      adapters.py       # Real e5-base embedder + real Qdrant store
-      seams.py          # Protocols (Embedder, VectorStore) and data types
+      answer.py         # answer() front door: question + Turns -> Answer
+      adapters.py       # Real e5-base embedder, Qdrant store and Claude LLM
+      seams.py          # Protocols (Embedder, VectorStore, LLM) and errors
       fakes.py          # In-memory fakes used in tests
-  tests/
-    test_ingest.py
-    test_search.py
-    test_adapters.py
-    test_cli.py
-    test_fakes.py
-frontend/               # Next.js UI (coming later)
+  tests/                # pytest suite, one file per module
+frontend/
+  src/
+    app/page.tsx        # The chat page
+    lib/askForAnswer.ts # Calls POST /answers
+    components/         # AnswerText (Markdown) and CitationChip
 docker-compose.yml      # Runs Qdrant locally
 ```
 
@@ -235,7 +324,7 @@ docker-compose.yml      # Runs Qdrant locally
 Open these in a browser to see the system as a picture:
 
 - [Architecture](docs/diagrams/architecture.html) — the parts and how they connect.
-- [Data flow](docs/diagrams/dataflow.html) — a PDF's path from file to stored Chunk, and a question's path to its Hits.
+- [Data flow](docs/diagrams/dataflow.html) — a PDF's path from file to stored Chunk, and a question's path to its Answer.
 
 The written record lives beside them:
 

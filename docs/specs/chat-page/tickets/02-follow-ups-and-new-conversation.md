@@ -26,16 +26,33 @@ Conversation term in `CONTEXT.md`.
 
 ## Acceptance criteria
 
-- [ ] Safety Floor: `cd backend && uv run pytest -q` runs before the change; the ticket records the result.
-- [ ] Route test: with one Turn in `history`, `FakeLLM.calls` holds a rewrite call whose prompt contains that Turn.
-- [ ] The page sends at most the last 6 Turns.
-- [ ] A Turn is added only after an Answer, including a refusal.
-- [ ] "New conversation" empties the page and the Turns; the next question has an empty `history`.
-- [ ] A reload starts a new Conversation.
-- [ ] Manual run: a real follow-up gets an Answer that uses the earlier Turn.
-- [ ] `pnpm lint` and `pnpm build` pass.
-- [ ] Tests call each module only at its agreed test point.
-- [ ] Old code is deleted: none named by the spec.
+- [x] Safety Floor: `cd backend && uv run pytest -q` runs before the change; the ticket records the result.
+- [x] Route test: with one Turn in `history`, `FakeLLM.calls` holds a rewrite call whose prompt contains that Turn.
+- [x] The page sends at most the last 6 Turns.
+- [x] A Turn is added only after an Answer, including a refusal.
+- [x] "New conversation" empties the page and the Turns; the next question has an empty `history`.
+- [x] A reload starts a new Conversation.
+- [x] Manual run: a real follow-up gets an Answer that uses the earlier Turn.
+- [x] `pnpm lint` and `pnpm build` pass.
+- [x] Tests call each module only at its agreed test point.
+- [x] Old code is deleted: none named by the spec.
+
+## Manual run
+
+The page ran on port 3001 against the real backend, Qdrant and Claude. The backend ran behind a scratch launcher that adds CORS for 3001. The app code is unchanged.
+
+1. A first question got an Answer with an empty `history`.
+2. "Tell me more about the second one." sent one Turn and got an Answer about glob matching, the second method from the first Answer.
+3. An off-topic question got the refusal. The next request sent 3 Turns, and the refusal was one of them.
+4. "New conversation" emptied the page and moved focus to the question field. The next question sent an empty `history`.
+5. With faked replies, 8 Turns gave a `history` of the last 6, oldest first.
+6. A reload emptied the page. The next question sent an empty `history`.
+
+The "New conversation" key is disabled while an Answer is pending, so a late Answer cannot land in a new Conversation.
+
+## Safety Floor
+
+Command: `cd backend && uv run pytest -q`. Result before the change: 89 passed, 1 warning.
 
 ## Blocked by
 

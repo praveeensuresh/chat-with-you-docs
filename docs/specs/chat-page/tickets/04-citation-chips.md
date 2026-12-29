@@ -19,7 +19,9 @@ The Answer reads like NotebookLM: formatted text, with a small number chip in pl
   on the chip. The pointer can move into the popover; no timer closes it (WCAG 2.2 SC 1.4.13).
 - The popover shows Document name, page and the full Chunk text in a box with a maximum height
   that scrolls. No "View source" link.
-- Style the chips and popover with the `impeccable` skill, in the same design as ticket 1.
+- Style the chips and popover with the `impeccable` skill, in the same design as ticket 1. The chip
+  looks like a bracketed blue mono marker on the grounded wash (`DESIGN.md`). No source list under
+  the Answer.
 
 ## Modules
 
@@ -30,16 +32,28 @@ The Answer reads like NotebookLM: formatted text, with a small number chip in pl
 
 ## Acceptance criteria
 
-- [ ] Markdown bold, lists and paragraphs render; raw HTML in the text shows as text and does not run.
-- [ ] Each `[n]` marker shows as chip n; a repeated marker shows the same number.
-- [ ] Hover opens the popover; moving the pointer into it keeps it open.
-- [ ] Tab reaches each chip and focus opens it; Escape closes it and focus stays on the chip.
-- [ ] At a phone width, a tap opens and a second tap closes the popover.
-- [ ] The popover shows Document name, page and the full Chunk text, and scrolls when long.
-- [ ] A screen reader announces "Citation n".
-- [ ] `pnpm lint` and `pnpm build` pass.
-- [ ] Tests call each module only at its agreed test point.
-- [ ] Old code is deleted: the plain-text Answer rendering from ticket 1.
+- [x] Markdown bold, lists and paragraphs render; raw HTML in the text shows as text and does not run.
+- [x] Each `[n]` marker shows as chip n; a repeated marker shows the same number.
+- [x] Hover opens the popover; moving the pointer into it keeps it open.
+- [x] Tab reaches each chip and focus opens it; Escape closes it and focus stays on the chip.
+- [x] At a phone width, a tap opens and a second tap closes the popover.
+- [x] The popover shows Document name, page and the full Chunk text, and scrolls when long.
+- [x] A screen reader announces "Citation n".
+- [x] `pnpm lint` and `pnpm build` pass.
+- [x] Tests call each module only at its agreed test point.
+- [x] Old code is deleted: the plain-text Answer rendering from ticket 1.
+
+## Safety Floor
+
+- Command: `cd backend && uv run pytest -q`
+- Result: 107 passed, 1 warning. Run before any change on 2026-12-29.
+
+## Manual run
+
+- Fake reply and real Claude both ran in Chromium on port 3001. The backend ran behind a scratch CORS launcher. App code is unchanged.
+- Bold, a list and paragraphs rendered. Raw `<img onerror>` and `<b>` showed as text. No dialog fired.
+- Repeated markers showed the same chip number. Hover, pointer into the popover, Tab, Escape, phone taps and a tap outside all behaved as the ticket says.
+- A long Chunk scrolled inside a 240px box. Near the bottom of the screen the popover opens above the chip.
 
 ## Blocked by
 

@@ -5,34 +5,16 @@ import readline
 import typer
 
 from app.config import settings
-from app.pipeline.adapters import ClaudeLLM, E5Embedder, QdrantStore
 from app.pipeline.answer import Turn
 from app.pipeline.answer import answer as _answer
 from app.pipeline.ingest import ingest as _ingest
 from app.pipeline.search import DEFAULT_TOP_K
 from app.pipeline.search import search as _search
+from app.wiring import make_embedder as _make_embedder
+from app.wiring import make_llm as _make_llm
+from app.wiring import make_store as _make_store
 
 app = typer.Typer()
-
-
-def _make_embedder() -> E5Embedder:
-    return E5Embedder(settings.embedding_model)
-
-
-def _make_store() -> QdrantStore:
-    return QdrantStore(
-        url=settings.qdrant_url,
-        api_key=settings.qdrant_api_key,
-        collection=settings.qdrant_collection,
-    )
-
-
-def _make_llm() -> ClaudeLLM:
-    return ClaudeLLM(
-        api_key=settings.anthropic_api_key,
-        model=settings.answer_model,
-        max_tokens=settings.answer_max_tokens,
-    )
 
 
 def _trim(text: str, limit: int = 200) -> str:

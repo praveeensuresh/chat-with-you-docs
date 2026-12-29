@@ -6,9 +6,9 @@
   "status": "pass",
   "visualReview": "pending",
   "artifact": {
-    "path": "/home/praveeensuresh/Projects/chat-with-you-docs/docs/diagrams/dataflow.html",
-    "sha256": "fe6dda020a82eea94db6f112ee49648bf51e509c3a676409dbd1a9f160a760bd",
-    "bytes": 727469
+    "path": "/home/praveeensuresh/Projects/cwyd-wt/t23/docs/diagrams/dataflow.html",
+    "sha256": "f07417b41d2fc52216da25d8e69da28c8a17da76ef552a92549ca08dcca1d5a9",
+    "bytes": 729560
   },
   "state": {
     "detail": "read",

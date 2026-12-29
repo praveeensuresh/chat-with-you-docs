@@ -36,7 +36,7 @@ url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
 [tool.ruff.lint]
-per-file-ignores = { "app/cli.py" = ["BLE001"] }
+per-file-ignores = { "app/cli.py" = ["BLE001"], "app/main.py" = ["BLE001"], "app/pipeline/adapters.py" = ["BLE001"] }
 
 [tool.ruff.lint.pyflakes]
 allowed-unused-imports = ["readline"]
